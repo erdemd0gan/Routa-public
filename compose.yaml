@@ -1,0 +1,6 @@
+﻿services:
+  routa:
+    image: routa
+    build:
+      context: .
+      dockerfile: Dockerfile

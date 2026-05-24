@@ -1,0 +1,3780 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Routa - Akıllı Rota Planlayıcı</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="css/index2.css" />
+</head>
+
+<body>
+  <script>
+    if (!localStorage.getItem('routa_token')) {
+      window.location.replace('/login.html');
+    }
+  </script>
+  <script src="/js/location.js"></script>
+
+  <div class="bg-container" aria-hidden="true">
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img
+          class="brand-logo-img"
+          src="/images/routa-logo.png"
+          width="132"
+          height="190"
+          alt="Routa"
+          decoding="async"
+        />
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-ghost" id="favoritesBtn" aria-label="Favoriler" title="Favoriler">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+        </button>
+        <button class="btn btn-ghost" id="pastRoutesBtn" aria-label="Geçmiş Rotalarım" title="Geçmiş Rotalarım">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
+        </button>
+        <div class="profile-wrap">
+          <button type="button" class="profile-btn" id="profileToggleBtn">
+            <span class="profile-avatar" id="profileAvatar">PR</span>
+            <span>Profil</span>
+          </button>
+          <div class="profile-menu" id="profileMenu">
+            <div class="profile-menu-head">
+              <div class="profile-menu-label">Hesap</div>
+              <div class="profile-menu-email" id="profileMenuEmail">-</div>
+            </div>
+            <button type="button" class="profile-menu-item" id="openEditProfileBtn">Profili Düzenle</button>
+            <button type="button" class="profile-menu-item" id="openChangePasswordBtn">Şifremi Değiştir</button>
+            <button type="button" class="profile-menu-item" id="openContactBtn">İletişim & Geri Bildirim</button>
+            <button type="button" class="profile-menu-item logout" id="logoutBtn">Çıkış Yap</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 id="plannerTitle">Rota Planla</h2>
+          <p id="plannerSubtitle">Gününüzü adım adım organize edin.</p>
+        </div>
+        <div id="distanceWarningBanner" class="distance-warning-banner" style="display:none;"></div>
+        <div id="plannerBuilder">
+          <div class="panel-content" id="stepsList"></div>
+          <div style="padding: 24px; border-top: 1px solid var(--panel-border); display: grid; gap: 12px;">
+            <button class="btn btn-ghost" id="addStepBtn">+ Yeni Adım Ekle</button>
+            <button class="btn btn-primary" id="fetchPlacesBtn">Mekanları Getir</button>
+            <button class="btn btn-primary hidden" id="createRouteBtn">Rotayı Oluştur</button>
+          </div>
+        </div>
+        <div class="panel-content hidden" id="plannerActiveRoute">
+          <div class="route-box">
+            <div class="route-head">
+              <h3>Rota Durumu</h3>
+              <span class="route-status" id="routeStatus">Bekliyor</span>
+            </div>
+            <div class="route-items" id="activeRouteList"></div>
+            <div class="route-actions">
+              <button class="route-icon-btn new-route hidden" id="newRouteBtn" aria-label="Yeni rota oluştur"
+                title="Yeni rota oluştur">Yeni Rota Oluştur</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel map-panel">
+        <div class="map-stack">
+          <div class="location-bar">
+            <div class="location-input-wrap">
+              <span class="location-icon">📍</span>
+              <input id="locationInput" type="text" class="location-input"
+                placeholder="Mekan veya ilçe ara (örn. Starbucks Kadıköy, Beşiktaş)" autocomplete="off"
+                aria-autocomplete="list" aria-controls="locationAutocomplete" aria-expanded="false">
+              <div id="locationAutocomplete" class="location-autocomplete" role="listbox" aria-label="Mekan önerileri">
+              </div>
+            </div>
+            <button type="button" class="locate-btn" id="locateMeBtn" aria-label="Konumuma Git"
+              title="Konumuma Git">🎯</button>
+          </div>
+          <div class="map-container">
+            <div id="homeMap" class="home-leaflet-map" role="application" aria-label="Konum seçmek için harita"></div>
+          </div>
+          <div class="suggested-routes-box" aria-label="Önerilen Rotalar alanı">
+            <div class="suggested-routes-head">
+              <h3>Önerilen Rotalar</h3>
+              <p class="suggested-routes-sub">Üç farklı rota, her birinde üç mekan. Kişisel öneri puanı kullanılmaz.</p>
+            </div>
+            <div class="suggested-routes-list" id="suggestedPublicRoutesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Sana Özel</h2>
+        </div>
+        <div class="panel-content">
+          <div class="reco-filter-wrap">
+            <button type="button" class="btn btn-ghost" id="filterBtn" style="width:100%;font-size:0.8rem;">Filtrele
+              ▾</button>
+            <div class="reco-dropdown" id="filterDropdown">
+              <div class="filter-group-reco">
+                <h4>Kategori</h4>
+                <div class="option-grid-reco" id="recoCategoryOptions">
+                  <button type="button" class="option-btn-reco active" data-reco-category="">Tümü</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Restaurant">Restoran</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Cafe">Kafe</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="PubBar">Pub &amp; Bar</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="NightClub">Gece kulübü</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Activity">Aktivite</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Culture">Kültür</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Shopping">Alışveriş</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Library">Kütüphane</button>
+                  <button type="button" class="option-btn-reco" data-reco-category="Park">Park</button>
+                </div>
+              </div>
+              <div class="filter-group-reco">
+                <h4>Mesafe</h4>
+                <div class="option-grid-reco" id="distanceOptions">
+                  <button type="button" class="option-btn-reco" data-distance="500">500 m</button>
+                  <button type="button" class="option-btn-reco" data-distance="1000">1 km</button>
+                  <button type="button" class="option-btn-reco active" data-distance="2000">2 km</button>
+                  <button type="button" class="option-btn-reco" data-distance="3000">3 km</button>
+                  <button type="button" class="option-btn-reco" data-distance="5000">5 km</button>
+                </div>
+              </div>
+              <div class="filter-group-reco">
+                <h4>Etiket</h4>
+                <div class="option-grid-reco" id="tagOptions"></div>
+                <p class="reco-tag-hint" style="margin-top:8px;">Önce kategori seç; birden çok etiket işaretlenebilir.
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary" id="applyFiltersBtn"
+                style="width:100%;font-size:0.8rem;">Uygula</button>
+            </div>
+          </div>
+          <div class="sort-outside">
+            <h4>Sıralama</h4>
+            <div class="option-grid-reco" id="sortOptions">
+              <button type="button" class="option-btn-reco active" data-sort="score">Önerilen</button>
+              <button type="button" class="option-btn-reco" data-sort="rating">En yüksek puan</button>
+              <button type="button" class="option-btn-reco" data-sort="distance">En yakın</button>
+            </div>
+          </div>
+          <div class="suggestions-grid" id="suggestionsList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="placeDetailModal">
+    <div class="modal-content" style="max-width: 550px; padding: 0; overflow: hidden; position: relative;">
+      <button type="button" id="closeDetailModalBtn" aria-label="Kapat"
+        style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.1); color: #fff; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; transition: all 0.2s;">✕</button>
+      <div style="height: 260px; background: #0f172a; position: relative;">
+        <img id="detailModalImage" src="" alt="" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.9;" />
+        <div
+          style="position: absolute; bottom: 0; left: 0; width: 100%; height: 80px; background: linear-gradient(to top, var(--panel-bg), transparent);">
+        </div>
+      </div>
+      <div style="padding: 24px; position: relative; z-index: 2;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+          <div>
+            <h2 id="detailModalTitle" style="margin: 0 0 8px 0; font-size: 1.6rem; font-weight: 700; color: #fff;"></h2>
+            <div id="detailModalMeta" style="color: var(--text-soft); font-size: 0.95rem; margin-bottom: 6px;"></div>
+            <div id="detailModalAddress"
+              style="color: var(--text-soft); font-size: 0.88rem; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 6px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; opacity: 0.7;">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span id="detailModalAddressText"></span>
+            </div>
+          </div>
+          <div id="detailModalRating"
+            style="background: rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 1rem; border: 1px solid rgba(255,255,255,0.05); white-space: nowrap;">
+          </div>
+        </div>
+        <div id="detailModalTags" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px;"></div>
+        <div style="display: flex; gap: 12px; margin-top: 12px;">
+          <div style="flex: 1;">
+            <button type="button" id="detailModalAddBtn" class="btn btn-primary"
+              style="width: 100%; padding: 12px; font-size: 1rem; box-shadow: none;">Rotaya Ekle</button>
+          </div>
+          <button type="button" id="detailModalFavBtn" class="fav-btn"
+            style="margin: 0; width: 46px; height: 46px; font-size: 1.4rem; flex-shrink: 0;">♡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="placesModal">
+    <div class="modal-content">
+      <div class="modal-top">
+        <button type="button" id="prevStepBtn" class="prev-step-btn" aria-label="Önceki adıma git">←</button>
+        <div class="modal-title" id="modalTitle">Mekan Seçimi</div>
+        <div class="modal-progress" id="modalProgress">Adım 1/1</div>
+      </div>
+      <div class="modal-filters">
+        <div class="reco-filter-wrap modal-reco-filter-wrap">
+          <button type="button" class="btn btn-ghost" id="modalFilterBtn" style="width:100%;font-size:0.8rem;">Filtrele
+            ▾</button>
+          <div class="reco-dropdown" id="modalFilterDropdown">
+            <div class="filter-group-reco">
+              <h4>Mesafe</h4>
+              <div class="option-grid-reco" id="modalDistanceOptions">
+                <button type="button" class="option-btn-reco active" data-modal-distance="">Hepsi</button>
+                <button type="button" class="option-btn-reco" data-modal-distance="500">500 m</button>
+                <button type="button" class="option-btn-reco" data-modal-distance="1000">1 km</button>
+                <button type="button" class="option-btn-reco" data-modal-distance="3000">3 km</button>
+                <button type="button" class="option-btn-reco" data-modal-distance="5000">5 km</button>
+              </div>
+            </div>
+            <div class="filter-group-reco">
+              <h4>Etiket</h4>
+              <div class="option-grid-reco" id="modalTagOptions"></div>
+            </div>
+            <div class="modal-filter-actions">
+              <button class="btn btn-ghost" id="clearModalFiltersBtn" type="button">Temizle</button>
+              <button class="btn btn-primary" id="applyModalFiltersBtn" type="button">Uygula</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="modalDistanceWarning" class="modal-distance-warning" style="display:none;"></div>
+      <div class="modal-list" id="modalList"></div>
+      <button class="btn btn-ghost" id="closeModalBtn" style="width: 100%; margin-top: 12px;">Kapat</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="renewRouteModal">
+    <div class="modal-content confirm-modal">
+      <div class="confirm-title">Önceki rotayı tamamladınız mı?</div>
+      <div class="confirm-text">Yeni rota oluşturursanız mevcut rota sona erecek ve yeni seçim akışı başlayacak.</div>
+      <div class="confirm-actions">
+        <button class="btn btn-primary" id="renewCompletedBtn">Tamamladım</button>
+        <button class="btn btn-ghost" id="renewNotCompletedBtn">Tamamlamadım</button>
+        <button class="btn btn-ghost" id="cancelRenewBtn">Vazgeç</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="suggestedRouteWarnModal">
+    <div class="modal-content confirm-modal">
+      <div class="confirm-icon" style="font-size:2.2rem;text-align:center;margin-bottom:2px;">⚠️</div>
+      <div class="confirm-title" style="text-align:center;">Aktif Rotanız Var</div>
+      <div class="confirm-text" style="text-align:center;">Şu anda devam eden bir rotanız bulunuyor. Önerilen rotayı
+        başlatmak için mevcut rotanızı sonlandırmanız gerekiyor.<br><br><strong>Önceki rotayı tamamladınız mı?</strong>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn btn-primary" id="suggestedWarnCompletedBtn">Tamamladım, Başlat</button>
+        <button class="btn btn-ghost" id="suggestedWarnNotCompletedBtn">Tamamlamadım</button>
+        <button class="btn btn-ghost" id="suggestedWarnCancelBtn">Vazgeç</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="favoritesPage">
+    <div class="modal-content favorites-page-content">
+      <div class="favorites-page-head">
+        <div>
+          <h2>Favori Mekanlar</h2>
+        </div>
+        <button class="btn btn-ghost" id="closeFavoritesPageBtn">Kapat</button>
+      </div>
+      <div class="favorites-page-filters">
+        <p class="favorites-filter-title">Kategori</p>
+        <div class="favorites-filter-options" id="favoritesCategoryOptions"></div>
+      </div>
+      <div class="favorites-page-list" id="favoritesPageList"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="pastRoutesPage">
+    <div class="modal-content favorites-page-content">
+      <div class="favorites-page-head">
+        <div>
+          <h2>Geçmiş Rotalarım</h2>
+          <p class="favorites-page-sub">Daha önce oluşturduğunuz rotaları inceleyebilirsiniz.</p>
+        </div>
+        <button class="btn btn-ghost" id="closePastRoutesPageBtn">Kapat</button>
+      </div>
+      <div class="favorites-page-list" id="pastRoutesPageList"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="profileEditModal">
+    <div class="modal-content profile-modal-content">
+      <div class="modal-top">
+        <div class="modal-title">Profili Düzenle</div>
+        <button class="btn btn-ghost" id="closeProfileEditModalBtn">Kapat</button>
+      </div>
+      <form class="profile-form" id="profileEditForm">
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="profileEmailInput">E-posta</label>
+          <input class="profile-form-input" id="profileEmailInput" type="email" readonly>
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="profilePhoneInput">Telefon</label>
+          <input class="profile-form-input" id="profilePhoneInput" type="tel" placeholder="05xx xxx xx xx">
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="profileLocationInput">Konum</label>
+          <input class="profile-form-input" id="profileLocationInput" type="text"
+            placeholder="İlçe / mahalle / açıklama">
+        </div>
+        <p class="profile-form-message" id="profileEditMessage"></p>
+        <div class="profile-form-actions">
+          <button type="submit" class="btn btn-primary" id="saveProfileBtn">Kaydet</button>
+          <button type="button" class="btn btn-ghost" id="cancelProfileEditBtn">Vazgeç</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="changePasswordModal">
+    <div class="modal-content profile-modal-content">
+      <div class="modal-top">
+        <div class="modal-title">Şifremi Değiştir</div>
+        <button class="btn btn-ghost" id="closeChangePasswordModalBtn">Kapat</button>
+      </div>
+      <form class="profile-form" id="changePasswordForm">
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="currentPasswordInput">Mevcut Şifre</label>
+          <input class="profile-form-input" id="currentPasswordInput" type="password" autocomplete="current-password"
+            required>
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="newPasswordInput">Yeni Şifre</label>
+          <input class="profile-form-input" id="newPasswordInput" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="confirmNewPasswordInput">Yeni Şifre (Tekrar)</label>
+          <input class="profile-form-input" id="confirmNewPasswordInput" type="password" autocomplete="new-password"
+            required>
+        </div>
+        <p class="profile-form-message" id="changePasswordMessage"></p>
+        <div class="profile-form-actions">
+          <button type="submit" class="btn btn-primary" id="savePasswordBtn">Şifreyi Güncelle</button>
+          <button type="button" class="btn btn-ghost" id="cancelChangePasswordBtn">Vazgeç</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="contactModal">
+    <div class="modal-content profile-modal-content">
+      <div class="modal-top">
+        <div class="modal-title">İletişim & Geri Bildirim</div>
+        <button class="btn btn-ghost" id="closeContactModalBtn">Kapat</button>
+      </div>
+      <form class="profile-form" id="contactForm">
+        <p style="font-size: 0.85rem; color: var(--text-soft); margin-bottom: 8px;">
+          Görüş, öneri veya şikayetlerinizi bizimle paylaşabilirsiniz.
+        </p>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="contactNameInput">Ad Soyad</label>
+          <input class="profile-form-input" id="contactNameInput" type="text" placeholder="Adınız Soyadınız" required>
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="contactEmailInput">E-posta</label>
+          <input class="profile-form-input" id="contactEmailInput" type="email" placeholder="E-posta adresiniz" readonly required>
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="contactSubjectInput">Konu</label>
+          <input class="profile-form-input" id="contactSubjectInput" type="text" placeholder="Mesajınızın konusu" required>
+        </div>
+        <div class="profile-form-group">
+          <label class="profile-form-label" for="contactMessageInput">Mesaj</label>
+          <textarea class="profile-form-input" id="contactMessageInput" style="min-height: 120px; padding-top: 10px; resize: vertical;" placeholder="İstek, şikayet veya geri bildiriminiz..." required></textarea>
+        </div>
+        <p class="profile-form-message" id="contactMessage"></p>
+        <div class="profile-form-actions">
+          <button type="submit" class="btn btn-primary" id="sendContactBtn">Gönder</button>
+          <button type="button" class="btn btn-ghost" id="cancelContactBtn">Vazgeç</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const API_ORIGIN = "http://localhost:5216";
+    const LS_LAT = "routa_lat";
+    const LS_LNG = "routa_lng";
+    const LS_LOCATION_LABEL = "routa_location_label";
+    const DEFAULT_MAP_CENTER = { lat: 41.0082, lng: 28.9784 };
+
+    /** Autocomplete bazen 0,0 döner; 0,0 finite olduğu için eskiden API'ye gidiyordu → boş sonuç. */
+    function isUsableGeoLatLng(lat, lng) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+      if (Math.abs(lat) < 1e-9 && Math.abs(lng) < 1e-9) return false;
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
+      return true;
+    }
+
+    /** Sana Özel / Recommendation / önerilen rota: yalnızca geçer kullanıcı koordinatı. Yoksa null. */
+    function getRecommendationAnchorOrNull() {
+      const lat = parseFloat(localStorage.getItem(LS_LAT) || "");
+      const lng = parseFloat(localStorage.getItem(LS_LNG) || "");
+      if (!isUsableGeoLatLng(lat, lng)) return null;
+      return { lat, lng };
+    }
+
+    function normalizeLocationSearchKey(s) {
+      return String(s || "")
+        .toLocaleLowerCase("tr-TR")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    /** İstanbul bias’lı autocomplete’te ilk sonuç yanlış şehir olabiliyor; sorgu metni adreste geçmiyorsa null dön → Open-Meteo. */
+    function pickLocationItemForQuery(items, q) {
+      if (!Array.isArray(items) || !items.length) return null;
+      const needle = normalizeLocationSearchKey(q.trim());
+      if (!needle) return null;
+      for (let i = 0; i < items.length; i++) {
+        const p = items[i];
+        const hay = normalizeLocationSearchKey(`${p.name || ""} ${p.address || ""}`);
+        if (hay.includes(needle)) return p;
+      }
+      return null;
+    }
+
+    /** placeId → foto URL (önerilen rota / Sana Özel); aktif rota API’si boş dönse de kullanılır. */
+    const ROUTA_PLACE_PHOTO_CACHE_KEY = "routa_place_photo_urls_v1";
+    const routaPlacePhotoById = Object.create(null);
+
+    function loadRoutaPlacePhotoCacheFromSession() {
+      try {
+        const raw = sessionStorage.getItem(ROUTA_PLACE_PHOTO_CACHE_KEY);
+        if (!raw) return;
+        const o = JSON.parse(raw);
+        if (!o || typeof o !== "object") return;
+        for (const [k, v] of Object.entries(o)) {
+          if (typeof v === "string" && v.trim()) routaPlacePhotoById[k] = v.trim();
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
+    function persistRoutaPlacePhotoCacheToSession() {
+      try {
+        sessionStorage.setItem(ROUTA_PLACE_PHOTO_CACHE_KEY, JSON.stringify(routaPlacePhotoById));
+      } catch {
+        /* quota / private mode */
+      }
+    }
+
+    function rememberPlacePhotoUrl(placeId, photoUrl) {
+      if (placeId == null || photoUrl == null || typeof photoUrl !== "string") return;
+      const u = photoUrl.trim();
+      if (!u) return;
+      const raw = String(placeId).trim();
+      if (!raw) return;
+      const norm = raw.toLowerCase().startsWith("places/") ? raw.slice("places/".length) : raw;
+      routaPlacePhotoById[raw] = u;
+      if (norm !== raw) routaPlacePhotoById[norm] = u;
+      persistRoutaPlacePhotoCacheToSession();
+    }
+
+    function getRememberedPlacePhotoUrl(placeId) {
+      if (placeId == null) return null;
+      const raw = String(placeId).trim();
+      if (!raw) return null;
+      const norm = raw.toLowerCase().startsWith("places/") ? raw.slice("places/".length) : raw;
+      const a = routaPlacePhotoById[raw];
+      if (a) return a;
+      const b = routaPlacePhotoById[norm];
+      return b || null;
+    }
+
+    function photoUrlFromPlaceLike(p) {
+      if (!p) return null;
+      const ph = p.photoUrl != null ? p.photoUrl : p.PhotoUrl;
+      if (ph == null || typeof ph !== "string") return null;
+      const u = ph.trim();
+      return u || null;
+    }
+
+    /** Sunucu photoUrl bos dondugunde secim veya oneri listesindeki URL ile tamamlar. */
+    function buildPhotoUrlLookupFromPlaceList(places) {
+      const m = new Map();
+      if (!Array.isArray(places)) return m;
+      for (const p of places) {
+        if (!p) continue;
+        const id = p.id != null ? p.id : p.Id;
+        const url = photoUrlFromPlaceLike(p);
+        if (id == null || !url) continue;
+        const raw = String(id).trim();
+        if (!raw) continue;
+        const norm = raw.toLowerCase().startsWith("places/") ? raw.slice("places/".length) : null;
+        m.set(raw, url);
+        if (norm && norm !== raw) m.set(norm, url);
+      }
+      return m;
+    }
+
+    function mergeMissingPhotoUrlsOntoPlaceDtos(dtos, lookup) {
+      if (!Array.isArray(dtos) || !lookup || lookup.size === 0) return dtos;
+      return dtos.map((dto) => {
+        const fromApi = dto.photoUrl != null ? dto.photoUrl : dto.PhotoUrl;
+        if (fromApi != null && String(fromApi).trim()) return dto;
+        const id = dto.id != null ? dto.id : dto.Id;
+        if (id == null) return dto;
+        const raw = String(id).trim();
+        if (!raw) return dto;
+        const norm = raw.toLowerCase().startsWith("places/") ? raw.slice("places/".length) : null;
+        const url = lookup.get(raw) || (norm ? lookup.get(norm) : undefined);
+        if (!url) return dto;
+        return { ...dto, photoUrl: url };
+      });
+    }
+
+    function cachePhotoUrlsFromPlaceDtos(placeList) {
+      if (!Array.isArray(placeList)) return;
+      for (const s of placeList) {
+        if (!s) continue;
+        const id = s.id || s.Id;
+        const ph = s.photoUrl ?? s.PhotoUrl;
+        if (id && ph != null && String(ph).trim()) rememberPlacePhotoUrl(id, String(ph));
+      }
+    }
+
+    function cachePhotoUrlsFromSuggestedRoutesPayload(payload) {
+      const routes = normalizeSuggestedRoutesPayload(payload);
+      for (const route of routes) {
+        cachePhotoUrlsFromPlaceDtos(route.stops || route.Stops || []);
+      }
+    }
+
+    function cachePhotoUrlsFromRecoRows(rows) {
+      if (!Array.isArray(rows)) return;
+      for (const row of rows) {
+        if (row && row.id && row.photoUrl) rememberPlacePhotoUrl(row.id, row.photoUrl);
+      }
+    }
+
+    loadRoutaPlacePhotoCacheFromSession();
+
+    let homeMap = null;
+    let homeMarker = null;
+    /** Rota durakları: işaretçiler + polyline (konum işaretçisinden ayrı). */
+    let routeStopsLayer = null;
+
+    /** Rota planlayıcı modalında son API ile gelen mekanlar (adım kategorisi + konum). */
+    let plannerStepPlacesRaw = [];
+    let plannerModalFetchGen = 0;
+    /** Son çizilen genel rota önerilerindeki duraklar (aktif rota oluşturulunca foto eşleştirmesi). */
+    let lastSuggestedStopsForPhotoMerge = [];
+
+    const categories = [
+      { id: 0, name: "Restoran", key: "Restaurant", icon: "🍽️" },
+      { id: 1, name: "Kafe", key: "Cafe", icon: "☕" },
+      { id: 2, name: "Pub ve Bar", key: "PubBar", icon: "🍸" },
+      { id: 3, name: "Gece Kulübü", key: "NightClub", icon: "🌃" },
+      { id: 4, name: "Aktivite", key: "Activity", icon: "🎯" },
+      { id: 5, name: "Kültür", key: "Culture", icon: "🏛️" },
+      { id: 6, name: "Alışveriş", key: "Shopping", icon: "🛍️" },
+      { id: 7, name: "Kütüphane", key: "Library", icon: "📚" },
+      { id: 8, name: "Park", key: "Park", icon: "🌿" }
+    ];
+
+    const TAGS_BY_CATEGORY = {
+      Restaurant: ["Romantik", "Aileye Uygun", "Sokak Lezzeti", "Şık Akşam Yemeği", "Yöresel", "Vegan Dostu", "Manzaralı", "Hızlı Atıştırmalık"],
+      Cafe: ["Çalışmaya Uygun", "Nitelikli Kahve", "Tatlı Cenneti", "Kitap Okumalık", "Nostaljik", "Evcil Hayvan Dostu", "Instagramlık", "Sakin"],
+      PubBar: ["Canlı Müzik", "Zengin Fıçı", "Spor Yayını", "Samimi", "Kokteyl Uzmanı", "Atıştırmalıklar", "Teras", "Uygun Fiyatlı"],
+      NightClub: ["DJ Performansı", "Sabaha Kadar Dans", "Kalabalık & Enerjik", "Şık Giyim", "VIP", "Kokteyl Odaklı", "Türkçe Pop", "Elektronik"],
+      Activity: ["Adrenalin", "Takım Oyunu", "Yaratıcı Atölye", "Çocuklu Aile", "Eğlence Dolu", "Rekabetçi", "Sanatsal", "Rahatlatıcı"],
+      Culture: ["Tarihi Doku", "Rehberli Tur", "Etkileyici Mimari", "Sanat Eserleri", "Sessiz & Derin", "Fotoğraflık", "İnteraktif", "Kültürel Miras"],
+      Shopping: ["Yöresel Ürünler", "Butik", "Lüks Markalar", "Hediyelik", "Antika / Vintage", "Pazarlık Yapılabilir", "Geniş Yelpaze"],
+      Library: ["Tam Sessizlik", "Araştırma Odaklı", "Zengin Arşiv", "Çalışma Odası", "Rahat Koltuklar", "Aydınlık Ferah", "Tarihi Arşiv"],
+      Park: ["Piknik Alanı", "Yürüyüş Parkuru", "Doğa İçinde", "Manzaralı", "Spor Aletleri", "Köpek Parkı", "Çocuk Oyuncakları", "Sakinlik"],
+    };
+
+    const INITIAL_STEPS = [
+      { id: 1, categoryId: null, selectedPlace: null },
+      { id: 2, categoryId: null, selectedPlace: null }
+    ];
+
+    let steps = INITIAL_STEPS.map(step => ({ ...step }));
+
+    const flow = {
+      stepIds: [],
+      currentIndex: 0
+    };
+
+    const popupFilters = {
+      maxDistanceMeters: null,
+      selectedTags: [],
+    };
+
+    const reco = {
+      filters: { distance: 2000 },
+      recoSelectedTags: [],
+      recommendationCategory: "",
+      recommendationRows: [],
+      allRows: [],
+      suggestions: [],
+      sortBy: "score",
+      // Infinite scroll (Sana Özel)
+      pageSize: 10,
+      visibleCount: 0,
+      isLoadingMore: false,
+      distanceSequence: [],
+      distanceSeqIndex: 0,
+    };
+
+    const tagOptionsEl = document.getElementById("tagOptions");
+    const filterDropdownEl = document.getElementById("filterDropdown");
+    const favoritePlaceIds = new Set();
+    let favoritePlaces = [];
+    let favoriteCategoryFilter = "";
+
+    let activeRoute = [];
+    /** Sunucudaki UserRoute.Id; tamamla/iptal ve kalıcılık için */
+    let activeRouteId = null;
+    let activeRouteCompleted = false;
+    let lastRouteExpired = false;
+    let draggedStepId = null;
+    let currentUserProfile = null;
+    /** Önerilen rota başlatılmak istendiğinde aktif rota varsa bekletilen placeId listesi */
+    let pendingSuggestedRoutePlaceIds = null;
+
+    function readLatLngFromStorage() {
+      const lat = parseFloat(localStorage.getItem(LS_LAT) || "");
+      const lng = parseFloat(localStorage.getItem(LS_LNG) || "");
+      if (isUsableGeoLatLng(lat, lng)) return { lat, lng };
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        localStorage.removeItem(LS_LAT);
+        localStorage.removeItem(LS_LNG);
+      }
+      return { lat: DEFAULT_MAP_CENTER.lat, lng: DEFAULT_MAP_CENTER.lng };
+    }
+
+    function updateHomeMarkerTooltip() {
+      if (!homeMarker) return;
+      const label = localStorage.getItem(LS_LOCATION_LABEL);
+      if (label && label.trim() !== "" && label !== "Ben" && label !== "Konumum" && label !== "Haritadan Seçildi") {
+        homeMarker.setTooltipContent(escapeAttr(label));
+      } else {
+        homeMarker.setTooltipContent("Ben");
+      }
+    }
+
+    function syncHomeMapToStorage() {
+      if (!homeMap || !homeMarker) return;
+      const lat = parseFloat(localStorage.getItem(LS_LAT) || "");
+      const lng = parseFloat(localStorage.getItem(LS_LNG) || "");
+      if (!isUsableGeoLatLng(lat, lng)) return;
+      homeMarker.setLatLng([lat, lng]);
+      const z = homeMap.getZoom();
+      homeMap.setView([lat, lng], Number.isFinite(z) && z > 0 ? z : 14, { animate: false });
+      requestAnimationFrame(() => homeMap.invalidateSize());
+    }
+
+    function initHomeMap() {
+      const el = document.getElementById("homeMap");
+      if (!el || typeof L === "undefined") return;
+      if (homeMap) return;
+
+      const { lat, lng } = readLatLngFromStorage();
+      homeMap = L.map(el, { zoomControl: true }).setView([lat, lng], 14);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19,
+      }).addTo(homeMap);
+
+      homeMarker = L.marker([lat, lng], { draggable: true }).addTo(homeMap);
+      homeMarker.bindTooltip("Ben", { permanent: true, direction: "top", offset: [-16, -15], className: "marker-tooltip", opacity: 0.9 }).openTooltip();
+      updateHomeMarkerTooltip();
+      routeStopsLayer = L.layerGroup().addTo(homeMap);
+
+      homeMap.on("click", (e) => {
+        homeMarker.setLatLng(e.latlng);
+        void applyLocationFromMap(e.latlng.lat, e.latlng.lng);
+      });
+
+      homeMarker.on("dragend", (ev) => {
+        const ll = ev.target.getLatLng();
+        void applyLocationFromMap(ll.lat, ll.lng);
+      });
+
+      setTimeout(() => homeMap.invalidateSize(), 150);
+      window.addEventListener("resize", () => {
+        if (homeMap) homeMap.invalidateSize();
+      });
+    }
+
+    async function applyLocationFromMap(lat, lng) {
+      if (!isUsableGeoLatLng(lat, lng)) return;
+      persistUserLocation(lat, lng, "Seçilen Konum");
+      const input = document.getElementById("locationInput");
+      skipNextLocationAutocomplete = true;
+      if (input) input.value = "Seçilen Konum";
+      initHomeMap();
+      syncHomeMapToStorage();
+      focusHomeMapOn(lat, lng);
+      await fetchRecommendations();
+    }
+
+    function renderSteps() {
+      const container = document.getElementById('stepsList');
+      container.innerHTML = steps.map((step, index) => `
+        <div class="step-card" draggable="true" ondragstart="handleStepDragStart(${step.id}, event)" ondragover="handleStepDragOver(${step.id}, event)" ondrop="handleStepDrop(${step.id}, event)" ondragend="handleStepDragEnd()">
+          <div class="step-number">
+            <span>ADIM ${index + 1}</span>
+            <div class="step-actions">
+              <span class="step-action-btn" title="Sürükle bırak ile sırala">↕</span>
+              <span class="step-action-btn" onclick="removeStep(${step.id})" title="Adımı sil">✕</span>
+            </div>
+          </div>
+          <div class="step-select">
+            <select onchange="changeStepCategory(${step.id}, this.value)">
+              <option value="" ${step.categoryId === null ? "selected" : ""}>Seçiniz</option>
+              ${categories.map(category => `
+                <option value="${category.id}" ${step.categoryId !== null && Number(step.categoryId) === category.id ? "selected" : ""}>
+                  ${category.icon} ${category.name}
+                </option>
+              `).join("")}
+            </select>
+          </div>
+          <div class="step-selected ${step.selectedPlace ? 'done' : 'waiting'}">
+            ${step.selectedPlace ? `✓ Mekan seçildi: ${step.selectedPlace.name}` : "○ Seçim bekleniyor"}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleStepDragStart(stepId, event) {
+      draggedStepId = stepId;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(stepId));
+      event.currentTarget.classList.add('dragging');
+    }
+
+    function handleStepDragOver(stepId, event) {
+      event.preventDefault();
+      if (draggedStepId === null || draggedStepId === stepId) return;
+      event.currentTarget.classList.add('drag-over');
+      event.dataTransfer.dropEffect = 'move';
+    }
+
+    function handleStepDrop(targetStepId, event) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('drag-over');
+
+      const sourceStepId = draggedStepId ?? Number(event.dataTransfer.getData('text/plain'));
+      if (!sourceStepId || sourceStepId === targetStepId) return;
+
+      const sourceIndex = steps.findIndex(step => step.id === sourceStepId);
+      const targetIndex = steps.findIndex(step => step.id === targetStepId);
+      if (sourceIndex === -1 || targetIndex === -1) return;
+
+      const [moved] = steps.splice(sourceIndex, 1);
+      steps.splice(targetIndex, 0, moved);
+      renderSteps();
+    }
+
+    function handleStepDragEnd() {
+      draggedStepId = null;
+      document.querySelectorAll('.step-card').forEach(card => {
+        card.classList.remove('dragging', 'drag-over');
+      });
+    }
+
+    function syncSuggestionsAndSteps() {
+      if (typeof reco !== "undefined" && reco.recommendationRows && reco.recommendationRows.length > 0) {
+        renderSuggestions(applySorting(reco.recommendationRows));
+      }
+    }
+
+    function changeStepCategory(stepId, categoryId) {
+      const step = steps.find(s => s.id === stepId);
+      if (!step) return;
+      step.categoryId = categoryId === '' ? null : Number(categoryId);
+      step.selectedPlace = null;
+      updateCreateRouteVisibility();
+      renderSteps();
+      syncSuggestionsAndSteps();
+    }
+
+    function addStep() {
+      steps.push({ id: Date.now(), categoryId: null, selectedPlace: null });
+      renderSteps();
+      updateCreateRouteVisibility();
+    }
+
+    function showDistanceWarning(placeName, distanceKm) {
+      const banner = document.getElementById("distanceWarningBanner");
+      if (!banner) return;
+      banner.textContent = `"${placeName}" rotaya eklenemedi — mevcut mekanlardan çok uzakta.`;
+      banner.style.display = "block";
+      clearTimeout(banner._hideTimer);
+      banner._hideTimer = setTimeout(() => {
+        banner.style.display = "none";
+      }, 5000);
+    }
+
+    function hideDistanceWarning() {
+      const banner = document.getElementById("distanceWarningBanner");
+      if (!banner) return;
+      clearTimeout(banner._hideTimer);
+      banner.style.display = "none";
+    }
+
+    function addPlaceToRouteFromSuggestions(placeStr) {
+      if (!placeStr) return;
+      let place;
+      try {
+        place = JSON.parse(placeStr);
+      } catch (e) {
+        console.error("Mekan eklenirken hata:", e);
+        return;
+      }
+
+      // 5 km mesafe sınırı: rotada zaten seçili mekan varsa yeni mekan onlara 5 km'den yakın olmalı
+      const existingPlaces = steps.filter(s => s.selectedPlace);
+      if (existingPlaces.length > 0) {
+        const newLat = Number(place.latitude);
+        const newLng = Number(place.longitude);
+        const hasCoords = Number.isFinite(newLat) && Number.isFinite(newLng);
+
+        let minDistKm = Infinity;
+
+        if (hasCoords) {
+          // Koordinat varsa haversine ile gerçek mesafeyi hesapla
+          for (const s of existingPlaces) {
+            const sp = s.selectedPlace;
+            const spLat = Number(sp.latitude);
+            const spLng = Number(sp.longitude);
+            if (Number.isFinite(spLat) && Number.isFinite(spLng)) {
+              const d = haversineKm(spLat, spLng, newLat, newLng);
+              if (d < minDistKm) minDistKm = d;
+            }
+          }
+        }
+
+        // Koordinat yoksa ya da hiç eşleşen koordinatlı mekan bulunamadıysa:
+        // kullanıcı konumundan her iki mekanın da distanceKm farkını kullan
+        if (!hasCoords || minDistKm === Infinity) {
+          const newDist = Number(place.distanceKm);
+          if (Number.isFinite(newDist)) {
+            for (const s of existingPlaces) {
+              const spDist = Number(s.selectedPlace.distanceKm);
+              if (Number.isFinite(spDist)) {
+                // İki mekan arasındaki mesafe en az |d1 - d2| kadar olabilir
+                const d = Math.abs(newDist - spDist);
+                if (d < minDistKm) minDistKm = d;
+              }
+            }
+          }
+        }
+
+        if (minDistKm > 5) {
+          showDistanceWarning(place.name || "Mekan", minDistKm);
+          return;
+        }
+      }
+
+      hideDistanceWarning();
+      steps.push({
+        id: Date.now(),
+        categoryId: place.categoryId !== undefined ? Number(place.categoryId) : null,
+        selectedPlace: place
+      });
+      renderSteps();
+      updateCreateRouteVisibility();
+      syncSuggestionsAndSteps();
+    }
+
+    function removeStep(id) {
+      steps = steps.filter(s => s.id !== id);
+      renderSteps();
+      updateCreateRouteVisibility();
+      syncSuggestionsAndSteps();
+    }
+
+    function moveStep(id, direction) {
+      const index = steps.findIndex(step => step.id === id);
+      if (index === -1) return;
+
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= steps.length) return;
+
+      [steps[index], steps[targetIndex]] = [steps[targetIndex], steps[index]];
+      renderSteps();
+    }
+
+    function openPlacesModal() {
+      document.getElementById('placesModal').classList.add('open');
+    }
+
+    function closePlacesModal() {
+      document.getElementById('placesModal').classList.remove('open');
+    }
+
+    function openRenewRouteModal() {
+      document.getElementById('renewRouteModal').classList.add('open');
+    }
+
+    function closeRenewRouteModal() {
+      document.getElementById('renewRouteModal').classList.remove('open');
+    }
+
+    function startSequentialSelection() {
+      if (!steps.length) return;
+      const hasUnselectedCategory = steps.some(step => step.categoryId === null);
+      if (hasUnselectedCategory) {
+        alert('Lütfen önce tüm adımlar için kategori seçin.');
+        return;
+      }
+
+      flow.stepIds = steps.filter(step => !step.selectedPlace).map(step => step.id);
+
+      if (flow.stepIds.length === 0) {
+        updateCreateRouteVisibility();
+        return;
+      }
+
+      flow.currentIndex = 0;
+      renderSteps();
+      updateCreateRouteVisibility();
+      resetModalFilters();
+      openPlacesModal();
+      void renderCurrentStepPlaces();
+    }
+
+    function updateCreateRouteVisibility() {
+      const ready = steps.length > 0 && steps.every(step => !!step.selectedPlace);
+      const hasActiveRoute = activeRoute.length > 0;
+      document.getElementById('createRouteBtn').classList.toggle('hidden', !ready || hasActiveRoute);
+    }
+
+    function escapeAttr(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;");
+    }
+
+    function renderRecommendationsLoading() {
+      const el = document.getElementById("suggestionsList");
+      el.classList.add("is-loading");
+      el.innerHTML = `
+        <div class="reco-loading-block">
+          <p class="reco-loading-dots"><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></p>
+          <p class="reco-loading-text">Yükleniyor</p>
+        </div>
+      `;
+    }
+
+    function renderSuggestedPublicRouteLoading() {
+      const el = document.getElementById("suggestedPublicRoutesList");
+      if (!el) return;
+      el.classList.add("is-loading");
+      el.innerHTML = `
+        <div class="suggested-route-skel" aria-hidden="true"></div>
+        <div class="suggested-route-skel" aria-hidden="true"></div>
+        <div class="suggested-route-skel" aria-hidden="true"></div>`;
+    }
+
+    function renderSuggestedPublicRouteMessage(text) {
+      const el = document.getElementById("suggestedPublicRoutesList");
+      if (!el) return;
+      el.classList.remove("is-loading");
+      el.innerHTML = `<div class="empty-text" style="font-size:0.75rem;">${escapeAttr(text)}</div>`;
+    }
+
+    function normalizeSuggestedRoutesPayload(raw) {
+      if (!raw || typeof raw !== "object") return [];
+      if (Array.isArray(raw.routes)) return raw.routes;
+      if (Array.isArray(raw.Routes)) return raw.Routes;
+      if (Array.isArray(raw)) return raw;
+      if (raw.stops || raw.Stops) return [raw];
+      return [];
+    }
+
+    function buildSuggestedMiniStopsHtml(stops) {
+      const list = Array.isArray(stops) ? stops : [];
+      const ph =
+        typeof ROUTE_THUMB_PLACEHOLDER === "string"
+          ? ROUTE_THUMB_PLACEHOLDER
+          : "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>");
+      return list
+        .map((s) => {
+          const name = String((s.name || s.Name || "Mekan").trim());
+          const photo = s.photoUrl || s.PhotoUrl || "";
+          const img = photo
+            ? `<img class="suggested-mini-img" src="${escapeAttr(photo)}" alt="" loading="lazy" decoding="async" onerror='this.onerror=null;this.src=${JSON.stringify(ph)};' />`
+            : `<img class="suggested-mini-img" src="${escapeAttr(ph)}" alt="" loading="lazy" decoding="async" />`;
+          return `<div class="suggested-route-mini">${img}<div class="suggested-mini-name">${escapeAttr(name)}</div></div>`;
+        })
+        .join("");
+    }
+
+    function renderSuggestedPublicRoutesFromApi(payload) {
+      const listEl = document.getElementById("suggestedPublicRoutesList");
+      if (!listEl) return;
+      listEl.classList.remove("is-loading");
+      cachePhotoUrlsFromSuggestedRoutesPayload(payload);
+      const routes = normalizeSuggestedRoutesPayload(payload);
+      lastSuggestedStopsForPhotoMerge = [];
+      for (const route of routes) {
+        for (const s of route.stops || route.Stops || []) {
+          if (s) lastSuggestedStopsForPhotoMerge.push(s);
+        }
+      }
+      if (!routes.length) {
+        listEl.innerHTML = `<div class="empty-text" style="font-size:0.75rem;">Bu konumda şimdilik rota önerisi yok.</div>`;
+        return;
+      }
+      const blocks = routes.map((route) => {
+        const stops = route.stops || route.Stops || [];
+        const title = route.title || route.Title || "Rota";
+        const mins = route.approxDurationMinutes != null ? route.approxDurationMinutes : route.ApproxDurationMinutes;
+        const source = route.source || route.Source || "";
+        const n = stops.length;
+        const dur = Number.isFinite(Number(mins)) && Number(mins) > 0 ? `~${mins} dk` : "—";
+        const meta = `${n} durak • ${dur}${source === "ai" ? " · AI" : ""}`;
+        const ids = stops
+          .map((s) => s.id || s.Id)
+          .filter(Boolean)
+          .join(",");
+        const minis = buildSuggestedMiniStopsHtml(stops);
+        return `<article class="suggested-route-card" data-suggested-place-ids="${escapeAttr(ids)}">
+          <div class="suggested-route-title">${escapeAttr(String(title).trim())}</div>
+          <div class="suggested-route-meta">${escapeAttr(meta)}</div>
+          <div class="suggested-route-minis">${minis}</div>
+          <button type="button" class="btn btn-primary suggested-route-use-btn">Bu rotayı başlat</button>
+        </article>`;
+      });
+      listEl.innerHTML = blocks.join("");
+    }
+
+    async function fetchSuggestedPublicRoute() {
+      const listEl = document.getElementById("suggestedPublicRoutesList");
+      if (!listEl) return;
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        renderSuggestedPublicRouteMessage("Önerilen rota için oturum gerekir.");
+        return;
+      }
+      const anchor = getRecommendationAnchorOrNull();
+      if (!anchor) {
+        renderSuggestedPublicRouteMessage("Konum seçildiğinde genel rota önerisi yüklenir.");
+        return;
+      }
+      const { lat, lng } = anchor;
+      renderSuggestedPublicRouteLoading();
+      const base = reco.filters && reco.filters.distance ? reco.filters.distance : 1000;
+      const radius = Math.min(8000, Math.max(1500, Math.round(base * 2)));
+      const params = new URLSearchParams();
+      params.set("lat", String(lat));
+      params.set("lng", String(lng));
+      params.set("radius", String(radius));
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/SuggestedRoutes/public?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+        if (!res.ok) {
+          renderSuggestedPublicRouteMessage("Önerilen rota yüklenemedi.");
+          return;
+        }
+        const dto = await res.json();
+        renderSuggestedPublicRoutesFromApi(dto);
+      } catch {
+        renderSuggestedPublicRouteMessage("Bağlantı hatası.");
+      }
+    }
+
+    function setApplyFilterLoading(on) {
+      const btn = document.getElementById("applyFiltersBtn");
+      if (!btn) return;
+      if (on) {
+        if (!btn.dataset.defaultLabel) btn.dataset.defaultLabel = btn.textContent.trim();
+        btn.disabled = true;
+        btn.textContent = "Yükleniyor…";
+      } else {
+        btn.disabled = false;
+        btn.textContent = btn.dataset.defaultLabel || "Uygula";
+      }
+    }
+
+    function extractDistrictFromAddress(address) {
+      if (!address || typeof address !== "string") return "—";
+      const parts = address.split(",").map((x) => x.trim()).filter(Boolean);
+      if (parts.length >= 2) return parts[parts.length - 2];
+      return parts[0] || "—";
+    }
+
+    function formatDistanceKm(km) {
+      if (km == null || Number.isNaN(Number(km))) return "—";
+      const n = Number(km);
+      if (n < 1) return `${Math.round(n * 1000)} m`;
+      return `${n.toFixed(1)} km`;
+    }
+
+    /** Google/Unsplash yüklenemezse kırık ikon yerine gösterilir (data URI). */
+    const ROUTE_THUMB_PLACEHOLDER =
+      "data:image/svg+xml," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="82" height="82"><rect fill="#1e293b" width="82" height="82" rx="12"/><path fill="#64748b" d="M41 30c-3.3 0-6 2.7-6 6s2.7 6 6 6 6-2.7 6-6-2.7-6-6-6zm0 14c-6.1 0-11 3.4-13 8h26c-2-4.6-6.9-8-13-8z"/></svg>'
+      );
+
+    function getDefaultImageForCategory(categoryId) {
+      const map = {
+        0: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=80",
+        1: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=80",
+        2: "https://images.unsplash.com/photo-1514361892635-6f5d7f4fca45?auto=format&fit=crop&w=1000&q=80",
+        3: "https://images.unsplash.com/photo-1566737236500-c8ac43014a67?auto=format&fit=crop&w=1000&q=80",
+        4: "https://images.unsplash.com/photo-1526679493579-7f6d13790d8d?auto=format&fit=crop&w=1000&q=80",
+        5: "https://images.unsplash.com/photo-1566127992631-137a642a90f4?auto=format&fit=crop&w=1000&q=80",
+        6: "https://images.unsplash.com/photo-1555529771-835f59fc5efe?auto=format&fit=crop&w=1000&q=80",
+        7: "https://images.unsplash.com/photo-1491841550275-ad7854e35ca6?auto=format&fit=crop&w=1000&q=80",
+        8: "https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=1000&q=80",
+      };
+      return map[categoryId] || map[4];
+    }
+
+    function mapPlaceDtoToActivePlace(p) {
+      const lat = Number(p.latitude ?? p.Latitude);
+      const lng = Number(p.longitude ?? p.Longitude);
+      const catRaw = p.category !== undefined && p.category !== null ? p.category : p.Category;
+      let categoryId = 4;
+      if (typeof catRaw === "number" && Number.isFinite(catRaw)) {
+        categoryId = catRaw;
+      } else if (typeof catRaw === "string") {
+        const found = categories.find((c) => c.key === catRaw);
+        if (found) categoryId = found.id;
+      }
+      const addr = p.address != null ? p.address : p.Address;
+      const ratingRaw = p.rating !== undefined ? p.rating : p.Rating;
+      const tags = Array.isArray(p.tags) ? p.tags : Array.isArray(p.Tags) ? p.Tags : [];
+      const id = p.id || p.Id;
+      let photoUrl = p.photoUrl != null ? p.photoUrl : p.PhotoUrl != null ? p.PhotoUrl : null;
+      if (typeof photoUrl === "string") photoUrl = photoUrl.trim() || null;
+      if (!photoUrl) photoUrl = getRememberedPlacePhotoUrl(id);
+      else if (id) rememberPlacePhotoUrl(id, photoUrl);
+      return {
+        id,
+        name: (p.name || p.Name || "Mekan").trim(),
+        categoryId,
+        rating: ratingRaw != null ? Number(ratingRaw).toFixed(1) : "—",
+        area: extractDistrictFromAddress(addr),
+        address: addr || "",
+        tags,
+        photoUrl,
+        image: getDefaultImageForCategory(categoryId),
+        latitude: lat,
+        longitude: lng,
+        distanceKm: null,
+      };
+    }
+
+    function clearRouteStopsOnMap() {
+      if (routeStopsLayer) routeStopsLayer.clearLayers();
+    }
+
+    async function displayRouteStopsOnMap(places) {
+      if (typeof L === "undefined") return;
+      if (!homeMap) initHomeMap();
+      if (!homeMap || !routeStopsLayer) return;
+      clearRouteStopsOnMap();
+
+      const list = Array.isArray(places) ? places : [];
+      const latlngs = [];
+      const COLORS = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
+
+      const userAnchor = getRecommendationAnchorOrNull();
+      if (userAnchor) latlngs.push([userAnchor.lat, userAnchor.lng]);
+
+      list.forEach((p, index) => {
+        const lat = Number(p.latitude ?? p.Latitude);
+        const lng = Number(p.longitude ?? p.Longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        latlngs.push([lat, lng]);
+        const name = (p.name || p.Name || "Mekan").trim();
+        const addr = p.address != null ? p.address : p.Address || "";
+        const tags = Array.isArray(p.tags) ? p.tags : Array.isArray(p.Tags) ? p.Tags : [];
+        const tagStr = tags
+          .slice(0, 10)
+          .map((t) => escapeAttr(String(t)))
+          .join(", ");
+        const popupHtml = `<div class="route-stop-popup"><strong>${escapeAttr(name)}</strong><br/>${escapeAttr(addr)}${tagStr ? `<br/><span class="route-stop-tags">${tagStr}</span>` : ""
+          }</div>`;
+
+        const markerColorIdx = Math.max(0, latlngs.length - 2);
+        const markerColor = COLORS[markerColorIdx % COLORS.length];
+        const icon = L.divIcon({
+          className: 'route-marker-icon',
+          html: `<div style="background:${markerColor};width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;">${index + 1}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 30],
+          popupAnchor: [0, -30]
+        });
+        L.marker([lat, lng], { icon }).bindPopup(popupHtml).addTo(routeStopsLayer);
+      });
+
+      if (latlngs.length >= 2) {
+        try {
+          const pointsParam = latlngs.map(([la, ln]) => `${ln},${la}`).join(";");
+          const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${pointsParam}?overview=full&geometries=geojson&steps=true&continue_straight=false`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.code === "Ok" && data.routes && data.routes.length > 0) {
+              const route = data.routes[0];
+
+              if (route.legs && route.legs.length > 0) {
+                const allLegLines = [];
+                route.legs.forEach((leg, idx) => {
+                  const color = COLORS[idx % COLORS.length];
+                  let legCoords = [];
+
+                  if (leg.steps && leg.steps.length > 0) {
+                    leg.steps.forEach(step => {
+                      if (step.geometry && step.geometry.coordinates) {
+                        step.geometry.coordinates.forEach(c => {
+                          legCoords.push([c[1], c[0]]);
+                        });
+                      }
+                    });
+                  } else {
+                    legCoords = [latlngs[idx], latlngs[idx + 1]];
+                  }
+
+                  if (legCoords.length >= 2) {
+                    const bgLine = L.polyline(legCoords, { color: '#ffffff', weight: 8, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(routeStopsLayer);
+                    const fgLine = L.polyline(legCoords, { color: color, weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(routeStopsLayer);
+                    const hitLine = L.polyline(legCoords, { color: 'transparent', weight: 20, opacity: 0 }).addTo(routeStopsLayer);
+
+                    /* Başlangıç: içi boş beyaz yuvarlak (rota renginde çerçeve) | Bitiş: rota rengiyle dolu, daha büyük */
+                    const startDot = L.circleMarker(legCoords[0], {
+                      radius: 4, color: color, fillColor: '#ffffff', fillOpacity: 1, weight: 2.5, interactive: false
+                    }).addTo(routeStopsLayer);
+                    const endDot = L.circleMarker(legCoords[legCoords.length - 1], {
+                      radius: 6, color: '#ffffff', fillColor: color, fillOpacity: 1, weight: 2, interactive: false
+                    }).addTo(routeStopsLayer);
+
+                    const legGroup = { bgLine, fgLine, hitLine, startDot, endDot, legCoords };
+                    allLegLines.push(legGroup);
+
+                    hitLine.on('click', (e) => {
+                      if (L.DomEvent) L.DomEvent.stopPropagation(e);
+                      /* Diğerlerini hafifçe soluklaştır ama görünür bırak */
+                      allLegLines.forEach(l => {
+                        l.fgLine.setStyle({ opacity: 0.5, weight: 4 });
+                        l.bgLine.setStyle({ opacity: 0.55, weight: 7 });
+                        l.startDot.setStyle({ opacity: 0.5, radius: 3 });
+                        l.endDot.setStyle({ opacity: 0.5, radius: 5 });
+                      });
+                      /* Seçili bacağı öne çıkar */
+                      bgLine.bringToFront();
+                      fgLine.bringToFront();
+                      hitLine.bringToFront();
+                      startDot.bringToFront();
+                      endDot.bringToFront();
+                      fgLine.setStyle({ opacity: 1, weight: 9 });
+                      bgLine.setStyle({ opacity: 1, weight: 13 });
+                      startDot.setStyle({ opacity: 1, radius: 6 });
+                      endDot.setStyle({ opacity: 1, radius: 8 });
+                      homeMap.fitBounds(L.latLngBounds(legCoords).pad(0.1));
+                    });
+                  }
+                });
+
+                /* Haritaya tıklayınca tüm bacakları normale döndür */
+                homeMap.on('click', () => {
+                  allLegLines.forEach(l => {
+                    l.fgLine.setStyle({ opacity: 0.9, weight: 5 });
+                    l.bgLine.setStyle({ opacity: 0.9, weight: 8 });
+                    l.startDot.setStyle({ opacity: 1, radius: 4 });
+                    l.endDot.setStyle({ opacity: 1, radius: 6 });
+                  });
+                  if (latlngs.length) homeMap.fitBounds(L.latLngBounds(latlngs).pad(0.14));
+                });
+              } else {
+                const pathLatLngs = route.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+                L.polyline(pathLatLngs, { color: "#6366f1", weight: 5, opacity: 0.9 }).addTo(routeStopsLayer);
+              }
+            } else {
+              L.polyline(latlngs, { color: "#6366f1", weight: 4, opacity: 0.88 }).addTo(routeStopsLayer);
+            }
+          } else {
+            L.polyline(latlngs, { color: "#6366f1", weight: 4, opacity: 0.88 }).addTo(routeStopsLayer);
+          }
+        } catch (e) {
+          console.warn("Yürüme rotası alınamadı, düz çizgi kullanılıyor.", e);
+          L.polyline(latlngs, { color: "#6366f1", weight: 4, opacity: 0.88 }).addTo(routeStopsLayer);
+        }
+      }
+      if (latlngs.length) {
+        const b = L.latLngBounds(latlngs);
+        homeMap.fitBounds(b.pad(0.14));
+      }
+    }
+
+    function normalizeRecommendedRow(row) {
+      const p = row.place || row.Place;
+      if (!p) return null;
+      const id = p.id ?? p.Id;
+      if (id == null || String(id).trim() === "") return null;
+
+      const catRaw = p.category ?? p.Category;
+      const cat =
+        typeof catRaw === "number"
+          ? catRaw
+          : categories.find((c) => c.key === String(catRaw))?.id ?? 4;
+
+      const distanceKm =
+        row.distanceKm != null
+          ? row.distanceKm
+          : row.DistanceKm != null
+            ? row.DistanceKm
+            : row.distanceKM;
+
+      const rawPhoto = p.photoUrl ?? p.PhotoUrl;
+      const photoUrl =
+        typeof rawPhoto === "string" && rawPhoto.trim() !== "" ? rawPhoto.trim() : null;
+
+      const lat = Number(p.latitude ?? p.Latitude);
+      const lng = Number(p.longitude ?? p.Longitude);
+
+      const rawTags = p.tags ?? p.Tags;
+      const tags = Array.isArray(rawTags)
+        ? rawTags
+            .map((t) => (typeof t === "string" ? t : t?.name ?? t?.Name ?? ""))
+            .filter((s) => s && String(s).trim() !== "")
+        : [];
+
+      const ratingVal = p.rating ?? p.Rating;
+
+      return {
+        id,
+        name: p.name ?? p.Name ?? "Mekan",
+        categoryId: cat,
+        rating: ratingVal != null ? Number(ratingVal).toFixed(1) : "—",
+        area: extractDistrictFromAddress(p.address ?? p.Address),
+        address: p.address ?? p.Address ?? "",
+        tags,
+        photoUrl,
+        image: getDefaultImageForCategory(cat),
+        distanceKm: distanceKm != null ? Number(distanceKm) : null,
+        latitude: Number.isFinite(lat) ? lat : null,
+        longitude: Number.isFinite(lng) ? lng : null,
+      };
+    }
+
+    async function fetchPlannerRecommendationsForCategory(categoryKey) {
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return [];
+      }
+      const anchor = getRecommendationAnchorOrNull();
+      if (!anchor) {
+        return null;
+      }
+      const { lat, lng } = anchor;
+      const params = new URLSearchParams();
+      params.set("lat", String(lat));
+      params.set("lng", String(lng));
+      params.set("radius", String(reco.filters.distance || 1000));
+      if (categoryKey) params.set("category", categoryKey);
+      params.set("topN", "60");
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Recommendation?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return [];
+        }
+        if (!res.ok) return [];
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : [];
+        return rows.map(normalizeRecommendedRow).filter(Boolean);
+      } catch {
+        return [];
+      }
+    }
+
+    function renderPlannerModalCards(step, places) {
+      const modalList = document.getElementById("modalList");
+      if (!modalList) return;
+
+      const filteredPlaces = places.filter((place) => {
+        const distanceKm = Number(place.distanceKm);
+        const matchesDistance =
+          popupFilters.maxDistanceMeters == null ||
+          (Number.isFinite(distanceKm) && distanceKm * 1000 <= popupFilters.maxDistanceMeters);
+
+        const tags = Array.isArray(place.tags) ? place.tags : [];
+        const matchesTags =
+          popupFilters.selectedTags.length === 0 ||
+          popupFilters.selectedTags.every((tag) => tags.includes(tag));
+
+        return matchesDistance && matchesTags;
+      });
+
+      if (!filteredPlaces.length) {
+        modalList.innerHTML = `<div class="place-meta">Seçilen filtrelere uygun mekan yok. Mesafeyi/etiketi değiştirin.</div>`;
+        return;
+      }
+
+      modalList.innerHTML = filteredPlaces
+        .map((place) => {
+          const pid = String(place.id);
+          return `
+        <article class="place-card">
+         <img src="${escapeAttr(place.photoUrl || place.image)}" alt="${escapeAttr(place.name)}"
+         onerror="this.onerror=null;this.src='${escapeAttr(place.image)}';">
+          <div class="place-body">
+            <div class="place-name">${escapeAttr(place.name)}</div>
+            <div class="place-meta">${escapeAttr(place.area)} · ${escapeAttr(formatDistanceKm(place.distanceKm))} · ${escapeAttr(String(place.rating))}</div>
+            <div class="place-actions">
+              <button type="button" class="btn btn-primary" onclick='selectPlaceForStep(${step.id}, ${JSON.stringify(pid)})'>Seç ve Devam Et</button>
+              <button
+                type="button"
+                class="fav-btn ${isFavoritePlace(place.id) ? "active" : ""}"
+                data-place-id="${escapeAttr(pid)}"
+                onclick="toggleFavorite(this.dataset.placeId, event)"
+                aria-label="${isFavoritePlace(place.id) ? "Favorilerden çıkar" : "Favorilere ekle"}"
+                title="${isFavoritePlace(place.id) ? "Favorilerden çıkar" : "Favorilere ekle"}"
+              >${isFavoritePlace(place.id) ? "♥" : "♡"}</button>
+            </div>
+          </div>
+        </article>
+      `;
+        })
+        .join("");
+    }
+
+    async function renderCurrentStepPlaces() {
+      const stepId = flow.stepIds[flow.currentIndex];
+      const step = steps.find((s) => s.id === stepId);
+
+      if (!step) {
+        closePlacesModal();
+        updateCreateRouteVisibility();
+        return;
+      }
+
+      const category = categories.find((c) => c.id === step.categoryId);
+      const categoryKey = category ? category.key : "";
+      renderModalTagPanel(categoryKey);
+      const modalTitle = document.getElementById("modalTitle");
+      const modalProgress = document.getElementById("modalProgress");
+      const modalList = document.getElementById("modalList");
+
+      modalTitle.textContent = `${category ? category.name : "Kategori"} için mekan seç`;
+      modalProgress.textContent = `Adım ${flow.currentIndex + 1}/${flow.stepIds.length}`;
+
+      const gen = ++plannerModalFetchGen;
+      modalList.innerHTML = `
+        <div class="modal-loading-block">
+          <p class="modal-loading-dots"><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></p>
+          <p class="modal-loading-text">Mekanlar yükleniyor</p>
+        </div>
+      `;
+
+      const places = await fetchPlannerRecommendationsForCategory(categoryKey);
+      if (gen !== plannerModalFetchGen) return;
+
+      if (Array.isArray(places) && places.length) cachePhotoUrlsFromRecoRows(places);
+
+      if (places === null) {
+        plannerStepPlacesRaw = [];
+        modalList.innerHTML =
+          `<div class="place-meta">Konum gerekli: haritadan veya arama ile konum seçin.</div>`;
+        return;
+      }
+
+      plannerStepPlacesRaw = places;
+
+      if (!places.length) {
+        modalList.innerHTML =
+          `<div class="place-meta">Bu kategori için yakınınızda mekan bulunamadı. Sağ panelden mesafeyi artırın veya konumu değiştirin.</div>`;
+        return;
+      }
+
+      renderPlannerModalCards(step, places);
+      updatePrevStepButtonState();
+    }
+
+    function refreshPlannerModalListOnly() {
+      const stepId = flow.stepIds[flow.currentIndex];
+      const step = steps.find((s) => s.id === stepId);
+      if (!step || !plannerStepPlacesRaw.length) return;
+      renderPlannerModalCards(step, plannerStepPlacesRaw);
+    }
+
+    function showModalDistanceWarning(placeName, distanceKm) {
+      const el = document.getElementById("modalDistanceWarning");
+      if (!el) return;
+      el.textContent = `"${placeName}" eklenemedi — mevcut mekanlardan çok uzakta.`;
+      el.style.display = "block";
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => { el.style.display = "none"; }, 5000);
+    }
+
+    function hideModalDistanceWarning() {
+      const el = document.getElementById("modalDistanceWarning");
+      if (!el) return;
+      clearTimeout(el._hideTimer);
+      el.style.display = "none";
+    }
+
+    function selectPlaceForStep(stepId, placeId) {
+      const step = steps.find((s) => s.id === stepId);
+      if (!step) return;
+
+      const place = plannerStepPlacesRaw.find((p) => String(p.id) === String(placeId));
+      if (!place) return;
+
+      // 5 km mesafe sınırı: zaten seçilmiş başka mekan varsa kontrol et
+      const existingPlaces = steps.filter(s => s.selectedPlace && s.id !== stepId);
+      if (existingPlaces.length > 0) {
+        const newLat = Number(place.latitude);
+        const newLng = Number(place.longitude);
+        const hasCoords = Number.isFinite(newLat) && Number.isFinite(newLng);
+        let minDistKm = Infinity;
+
+        if (hasCoords) {
+          for (const s of existingPlaces) {
+            const sp = s.selectedPlace;
+            const spLat = Number(sp.latitude);
+            const spLng = Number(sp.longitude);
+            if (Number.isFinite(spLat) && Number.isFinite(spLng)) {
+              const d = haversineKm(spLat, spLng, newLat, newLng);
+              if (d < minDistKm) minDistKm = d;
+            }
+          }
+        }
+
+        if (!hasCoords || minDistKm === Infinity) {
+          const newDist = Number(place.distanceKm);
+          if (Number.isFinite(newDist)) {
+            for (const s of existingPlaces) {
+              const spDist = Number(s.selectedPlace.distanceKm);
+              if (Number.isFinite(spDist)) {
+                const d = Math.abs(newDist - spDist);
+                if (d < minDistKm) minDistKm = d;
+              }
+            }
+          }
+        }
+
+        if (minDistKm > 5) {
+          showModalDistanceWarning(place.name || "Mekan", minDistKm);
+          return; // modalı kapat, adıma geçme
+        }
+      }
+
+      hideModalDistanceWarning();
+      step.selectedPlace = place;
+      flow.currentIndex += 1;
+      renderSteps();
+      syncSuggestionsAndSteps();
+
+      if (flow.currentIndex >= flow.stepIds.length) {
+        closePlacesModal();
+        updateCreateRouteVisibility();
+        return;
+      }
+
+      void renderCurrentStepPlaces();
+    }
+
+    function resetModalFilters() {
+      popupFilters.maxDistanceMeters = null;
+      popupFilters.selectedTags = [];
+
+      // Distance: Hepsi aktif
+      document.querySelectorAll("#modalDistanceOptions .option-btn-reco").forEach((btn) => {
+        btn.classList.remove("active");
+      });
+      const allBtn = document.querySelector('#modalDistanceOptions .option-btn-reco[data-modal-distance=""]');
+      if (allBtn) allBtn.classList.add("active");
+
+      // Etiket panelini kategoriye göre yeniden oluştur
+      const stepId = flow.stepIds[flow.currentIndex];
+      const step = steps.find((s) => s.id === stepId);
+      const category = categories.find((c) => c.id === step?.categoryId);
+      renderModalTagPanel(category ? category.key : "");
+      refreshPlannerModalListOnly();
+    }
+
+    function goToPreviousPlannerStep() {
+      if (flow.currentIndex > 0) {
+        flow.currentIndex -= 1;
+        void renderCurrentStepPlaces();
+      }
+    }
+
+    function updatePrevStepButtonState() {
+      const prevBtn = document.getElementById('prevStepBtn');
+      if (prevBtn) {
+        if (flow.currentIndex > 0) {
+          prevBtn.disabled = false;
+          prevBtn.style.opacity = '1';
+        } else {
+          prevBtn.disabled = true;
+          prevBtn.style.opacity = '0.5';
+        }
+      }
+    }
+
+    function syncModalSelectedTags() {
+      const modalTagOptions = document.getElementById("modalTagOptions");
+      if (!modalTagOptions) return;
+      popupFilters.selectedTags = [...modalTagOptions.querySelectorAll(".option-btn-reco.active")]
+        .map((b) => b.dataset.modalTag)
+        .filter(Boolean);
+    }
+
+    function renderModalTagPanel(categoryKey) {
+      const modalTagOptions = document.getElementById("modalTagOptions");
+      if (!modalTagOptions) return;
+
+      if (!categoryKey) {
+        popupFilters.selectedTags = [];
+        modalTagOptions.innerHTML = '<p class="reco-tag-hint" style="grid-column:1/-1;">Önce kategori seç.</p>';
+        return;
+      }
+
+      const tags = TAGS_BY_CATEGORY[categoryKey] || [];
+      const available = Array.isArray(tags) ? tags : [];
+
+      if (!available.length) {
+        popupFilters.selectedTags = [];
+        modalTagOptions.innerHTML =
+          '<p class="reco-tag-hint" style="grid-column:1/-1;">Bu kategori için etiket yok.</p>';
+        return;
+      }
+
+      popupFilters.selectedTags = popupFilters.selectedTags.filter((t) => available.includes(t));
+
+      modalTagOptions.innerHTML = available
+        .map((t) => {
+          const activeClass = popupFilters.selectedTags.includes(t) ? " active" : "";
+          return `<button type="button" class="option-btn-reco${activeClass}" data-modal-tag="${escapeAttr(t)}">${escapeAttr(t)}</button>`;
+        })
+        .join("");
+    }
+
+    function setupModalFilters() {
+      if (setupModalFilters._done) return;
+      setupModalFilters._done = true;
+
+      const modalFilterBtn = document.getElementById("modalFilterBtn");
+      const modalFilterDropdown = document.getElementById("modalFilterDropdown");
+      const modalDistanceOptions = document.getElementById("modalDistanceOptions");
+      const modalTagOptions = document.getElementById("modalTagOptions");
+
+      if (!modalFilterBtn || !modalFilterDropdown || !modalDistanceOptions || !modalTagOptions) return;
+
+      modalFilterBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        modalFilterDropdown.classList.toggle("open");
+      });
+
+      // Mesafe seçimi (veri üzerinden local filtrasyon)
+      modalDistanceOptions.querySelectorAll(".option-btn-reco").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          modalDistanceOptions.querySelectorAll(".option-btn-reco").forEach((x) => x.classList.remove("active"));
+          btn.classList.add("active");
+        });
+      });
+
+      // Etiket seçimi (local filtrasyon, apply ile uygulanır)
+      modalTagOptions.addEventListener("click", (e) => {
+        const target = e.target.closest(".option-btn-reco");
+        if (!target) return;
+        target.classList.toggle("active");
+      });
+
+      document.getElementById("applyModalFiltersBtn")?.addEventListener("click", () => {
+        const activeDistanceBtn = modalDistanceOptions.querySelector(".option-btn-reco.active[data-modal-distance]");
+        const raw = activeDistanceBtn?.dataset.modalDistance;
+        popupFilters.maxDistanceMeters = raw ? Number(raw) : null;
+        syncModalSelectedTags();
+        modalFilterDropdown.classList.remove("open");
+        refreshPlannerModalListOnly();
+      });
+
+      document.getElementById("clearModalFiltersBtn")?.addEventListener("click", () => {
+        resetModalFilters();
+        modalFilterDropdown.classList.remove("open");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!modalFilterDropdown.classList.contains("open")) return;
+        if (modalFilterDropdown.contains(e.target)) return;
+        if (modalFilterBtn.contains(e.target)) return;
+        modalFilterDropdown.classList.remove("open");
+      });
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function syncRecoSelectedTags() {
+      if (!tagOptionsEl) {
+        reco.recoSelectedTags = [];
+        return;
+      }
+      reco.recoSelectedTags = [...tagOptionsEl.querySelectorAll(".option-btn-reco.active")]
+        .map((b) => b.dataset.tag)
+        .filter(Boolean);
+    }
+
+    function renderRecoTagPanel(categoryKey) {
+      reco.recoSelectedTags = [];
+      if (!categoryKey) {
+        tagOptionsEl.innerHTML =
+          '<p class="reco-tag-hint" style="grid-column:1/-1;">Önce bir kategori seçin.</p>';
+        return;
+      }
+      const list = TAGS_BY_CATEGORY[categoryKey];
+      if (!list || !list.length) {
+        tagOptionsEl.innerHTML = "";
+        return;
+      }
+      tagOptionsEl.innerHTML = list
+        .map(
+          (t) =>
+            `<button type="button" class="option-btn-reco" data-tag="${escapeAttr(t)}">${escapeAttr(t)}</button>`
+        )
+        .join("");
+      tagOptionsEl.querySelectorAll(".option-btn-reco").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          btn.classList.toggle("active");
+          syncRecoSelectedTags();
+        });
+      });
+    }
+
+    function isFavoritePlace(placeId) {
+      return favoritePlaceIds.has(String(placeId));
+    }
+
+    function getCategoryLabel(rawCategory) {
+      if (rawCategory == null) return "Kategori yok";
+      if (typeof rawCategory === "number") {
+        return categories.find((c) => c.id === rawCategory)?.name || "Kategori";
+      }
+      const str = String(rawCategory);
+      return (
+        categories.find((c) => c.key === str || c.name === str)?.name ||
+        str
+      );
+    }
+
+    function getCategoryKey(rawCategory) {
+      if (rawCategory == null) return "";
+      if (typeof rawCategory === "number") {
+        return categories.find((c) => c.id === rawCategory)?.key || "";
+      }
+      const str = String(rawCategory);
+      return categories.find((c) => c.key === str || c.name === str)?.key || str;
+    }
+
+    function getCategoryId(rawCategory) {
+      if (rawCategory == null) return null;
+      if (typeof rawCategory === "number") return rawCategory;
+
+      const str = String(rawCategory).trim();
+      if (/^\d+$/.test(str)) return Number(str);
+
+      const match = categories.find((c) => c.key === str || c.name === str);
+      return match ? match.id : null;
+    }
+
+    function renderFavoritesCategoryFilters() {
+      const wrap = document.getElementById("favoritesCategoryOptions");
+      if (!wrap) return;
+
+      const chips = [
+        '<button type="button" class="option-btn-reco active" data-fav-category="">Tümü</button>',
+        ...categories.map(
+          (c) => `<button type="button" class="option-btn-reco" data-fav-category="${escapeAttr(c.key)}">${escapeAttr(c.name)}</button>`
+        ),
+      ];
+
+      wrap.innerHTML = chips.join("");
+
+      const buttons = [...wrap.querySelectorAll(".option-btn-reco")];
+      const applyActive = () => {
+        buttons.forEach((btn) => {
+          const val = btn.dataset.favCategory || "";
+          btn.classList.toggle("active", val === favoriteCategoryFilter);
+        });
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          favoriteCategoryFilter = btn.dataset.favCategory || "";
+          applyActive();
+          renderFavoritesPage();
+        });
+      });
+
+      applyActive();
+    }
+
+    function openFavoritesPage() {
+      const modal = document.getElementById("favoritesPage");
+      if (!modal) return;
+      renderFavoritesPage();
+      modal.classList.add("open");
+    }
+
+    function closeFavoritesPage() {
+      const modal = document.getElementById("favoritesPage");
+      if (!modal) return;
+      modal.classList.remove("open");
+    }
+
+    function openPastRoutesPage() {
+      const modal = document.getElementById("pastRoutesPage");
+      if (!modal) return;
+      void loadPastRoutes();
+      modal.classList.add("open");
+    }
+
+    function closePastRoutesPage() {
+      const modal = document.getElementById("pastRoutesPage");
+      if (!modal) return;
+      modal.classList.remove("open");
+    }
+
+    async function loadPastRoutes() {
+      const list = document.getElementById("pastRoutesPageList");
+      if (!list) return;
+
+      const token = localStorage.getItem("routa_token");
+      if (!token) return;
+
+      list.innerHTML = `<div class="reco-loading-block"><div class="reco-spinner"></div><p class="reco-loading-title">Rotalar yükleniyor...</p></div>`;
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Routes/history`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!res.ok) {
+          console.error("Past routes fetch failed:", res.status, res.statusText);
+          list.innerHTML = `<div class="empty-text">Rotalar yüklenemedi (Hata: ${res.status}).</div>`;
+          return;
+        }
+
+        const data = await res.json();
+        const routes = Array.isArray(data) ? data : [];
+
+        if (!routes.length) {
+          list.innerHTML = `<div class="favorite-page-empty">Henüz oluşturulmuş bir rotanız bulunmuyor.</div>`;
+          return;
+        }
+
+        list.innerHTML = routes
+          .map((route) => {
+            const date = new Date(route.createdAt).toLocaleDateString("tr-TR", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            const stops = route.places || [];
+            const n = stops.length;
+
+            let statusLabel = "Sona Erdi";
+            let statusClass = "";
+            if (route.status === 0) { statusLabel = "Aktif"; statusClass = ""; }
+            else if (route.status === 1) { statusLabel = "Tamamlandı"; statusClass = "done"; }
+            else if (route.status === 2) { statusLabel = "İptal Edildi"; statusClass = ""; }
+            else if (route.status === 3) { statusLabel = "Süresi Doldu"; statusClass = ""; }
+
+            const meta = `${n} durak • ${statusLabel}`;
+            const ids = stops.map((s) => s.id || s.Id).filter(Boolean).join(",");
+            const minis = buildSuggestedMiniStopsHtml(stops);
+
+            return `
+              <article class="suggested-route-card" data-suggested-place-ids="${escapeAttr(ids)}">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                  <div class="suggested-route-title" style="margin: 0;">${escapeAttr(date)}</div>
+                  <span class="route-status ${statusClass}" style="font-size: 0.65rem;">${escapeAttr(statusLabel)}</span>
+                </div>
+                <div class="suggested-route-meta" style="margin-bottom: 12px;">${escapeAttr(meta)}</div>
+                <div class="suggested-route-minis" style="margin-bottom: 16px;">${minis}</div>
+                <button type="button" class="btn btn-primary suggested-route-use-btn">Bu rotayı tekrar başlat</button>
+              </article>
+            `;
+          })
+          .join("");
+      } catch (err) {
+        list.innerHTML = `<div class="empty-text">Ağ hatası oluştu.</div>`;
+      }
+    }
+
+    function renderFavoritesPage() {
+      const list = document.getElementById("favoritesPageList");
+      if (!list) return;
+
+      const filtered = favoriteCategoryFilter
+        ? favoritePlaces.filter((p) => getCategoryKey(p.category) === favoriteCategoryFilter)
+        : favoritePlaces;
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="favorite-page-empty">${favoritePlaces.length ? 'Seçili kategoriye uygun favori mekan bulunamadı.' : 'Henüz favorilere eklenmiş mekan yok.'}</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((place) => {
+          const id = String(place.id || "");
+          const name = place.name || "Mekan";
+          const category = getCategoryLabel(place.category);
+          const address = place.address || "Adres bilgisi yok";
+          const rating = place.rating != null ? `Puan ${Number(place.rating).toFixed(1)}` : "Puan yok";
+          const categoryId = getCategoryId(place.category);
+          const fallbackUrl = getDefaultImageForCategory(categoryId == null ? 4 : categoryId);
+          const imgUrl = place.photoUrl || fallbackUrl;
+          return `
+            <article class="favorite-page-card">
+              <img class="favorite-page-img" src="${escapeAttr(imgUrl)}" alt="${escapeAttr(name)}" loading="lazy" decoding="async" onerror='this.onerror=null;this.src=${JSON.stringify(fallbackUrl)};'>
+              <div class="favorite-page-body">
+                <div class="favorite-page-row">
+                  <div class="favorite-page-title">${escapeAttr(name)}</div>
+                  <button
+                    type="button"
+                    class="fav-btn active"
+                    data-place-id="${escapeAttr(id)}"
+                    onclick="toggleFavorite(this.dataset.placeId, event)"
+                    aria-label="Favorilerden çıkar"
+                    title="Favorilerden çıkar"
+                  >♥</button>
+                </div>
+                <div class="favorite-page-meta">${escapeAttr(category)} · ${escapeAttr(rating)}</div>
+                <div class="favorite-page-meta">${escapeAttr(address)}</div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadFavorites() {
+      const token = localStorage.getItem("routa_token");
+      if (!token) return false;
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Favorites`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return false;
+        }
+
+        if (!res.ok) return false;
+
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : [];
+
+        favoritePlaceIds.clear();
+        favoritePlaces = rows
+          .map((p) => {
+            const id = p?.id ?? p?.Id;
+            if (id == null) return null;
+            return {
+              id: String(id),
+              name: p?.name ?? p?.Name ?? "Mekan",
+              address: p?.address ?? p?.Address ?? "",
+              rating: p?.rating ?? p?.Rating ?? null,
+              category: p?.category ?? p?.Category ?? null,
+              photoUrl: p?.photoUrl ?? p?.PhotoUrl ?? null,
+            };
+          })
+          .filter(Boolean);
+
+        favoritePlaces.forEach((p) => {
+          favoritePlaceIds.add(p.id);
+        });
+
+        if (reco.recommendationRows.length) {
+          renderSuggestions(applySorting(reco.recommendationRows));
+        }
+        const placesModal = document.getElementById("placesModal");
+        if (placesModal && placesModal.classList.contains("open") && flow.stepIds.length) {
+          refreshPlannerModalListOnly();
+        }
+        const favoritesPage = document.getElementById("favoritesPage");
+        if (favoritesPage && favoritesPage.classList.contains("open")) {
+          renderFavoritesPage();
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function toggleFavorite(placeId, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return;
+      }
+
+      const btn = event?.currentTarget;
+      if (btn) btn.disabled = true;
+
+      const pid = String(placeId || "").trim();
+      if (!pid) {
+        if (btn) btn.disabled = false;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Favorites/${encodeURIComponent(pid)}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error("Favori işlemi başarısız.");
+        }
+
+        if (favoritePlaceIds.has(pid)) {
+          favoritePlaceIds.delete(pid);
+        } else {
+          favoritePlaceIds.add(pid);
+        }
+
+        const isFavNow = favoritePlaceIds.has(pid);
+        document.querySelectorAll(`.fav-btn[data-place-id="${pid}"]`).forEach(b => {
+          if (isFavNow) {
+            b.classList.add("active");
+            b.innerHTML = "♥";
+            b.setAttribute("aria-label", "Favorilerden çıkar");
+            b.setAttribute("title", "Favorilerden çıkar");
+          } else {
+            b.classList.remove("active");
+            b.innerHTML = "♡";
+            b.setAttribute("aria-label", "Favorilere ekle");
+            b.setAttribute("title", "Favorilere ekle");
+          }
+        });
+
+        const favoritesPage = document.getElementById("favoritesPage");
+        if (favoritesPage && favoritesPage.classList.contains("open")) {
+          await loadFavorites();
+          renderFavoritesPage();
+        }
+      } catch {
+        alert("Favori işlemi tamamlanamadı. Lütfen tekrar deneyin.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function fetchRecommendations() {
+      syncRecoSelectedTags();
+      const token = localStorage.getItem("routa_token");
+      if (!token) return false;
+
+      renderRecommendationsLoading();
+      reco.recommendationRows = [];
+      reco.suggestions = [];
+      reco.allRows = [];
+
+      const anchor = getRecommendationAnchorOrNull();
+      if (!anchor) {
+        document.getElementById("suggestionsList").classList.remove("is-loading");
+        document.getElementById("suggestionsList").innerHTML =
+          `<div class="empty-text">Geçerli konum gerekli. Arama ile yer seçin veya haritadan pin atın (0,0 kayıtlıysa tekrar seçin).</div>`;
+        renderSuggestedPublicRouteMessage("Konum seçildiğinde genel rota önerisi yüklenir.");
+        return false;
+      }
+
+      renderSuggestedPublicRouteLoading();
+      setApplyFilterLoading(true);
+
+      try {
+        const baseRadius = Number(reco.filters.distance || 1000);
+        reco.distanceSequence = getRecoDistanceSequence(baseRadius);
+        reco.distanceSeqIndex = 0;
+        reco.visibleCount = 0;
+
+        let mergedRows = [];
+        for (let i = 0; i < reco.distanceSequence.length; i++) {
+          reco.distanceSeqIndex = i;
+          const r = reco.distanceSequence[i];
+          const { ok, rows } = await fetchRecommendationsWithRadius(r);
+          if (!ok) {
+            reco.recommendationRows = [];
+            reco.suggestions = [];
+            renderSuggestions(
+              [],
+              "Mekan önerileri alınamadı. Oturumu yenileyin, API adresinin doğru olduğundan emin olun veya konsoldaki hata mesajına bakın."
+            );
+            return false;
+          }
+          mergedRows = filterRecoRowsWithinMeters(
+            mergeUniquePlacesById(mergedRows, rows),
+            baseRadius
+          );
+        }
+
+        reco.recommendationRows = mergedRows;
+        reco.suggestions = mergedRows;
+        cachePhotoUrlsFromRecoRows(mergedRows);
+
+        if (!reco.recommendationCategory) {
+          reco.allRows = mergedRows;
+        }
+
+        const sorted = applySorting(reco.recommendationRows);
+        reco.visibleCount = Math.min(reco.pageSize, sorted.length);
+        renderSuggestions(sorted);
+        return true;
+      } finally {
+        document.getElementById("suggestionsList").classList.remove("is-loading");
+        setApplyFilterLoading(false);
+        if (localStorage.getItem("routa_token")) {
+          try {
+            await fetchSuggestedPublicRoute();
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    }
+
+    async function createRouteFromPlaceIdList(placeIds) {
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return;
+      }
+      if (!Array.isArray(placeIds) || placeIds.length === 0) {
+        alert("Rota için mekan bulunamadı.");
+        return;
+      }
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Routes`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ placeIds }),
+        });
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+        if (!res.ok) {
+          let msg = "Rota oluşturulamadı.";
+          try {
+            const t = await res.text();
+            if (t) msg = t;
+          } catch {
+            /* ignore */
+          }
+          alert(msg);
+          return;
+        }
+        const data = await res.json();
+        const places = data.places || data.Places || [];
+        activeRouteId = data.id ?? data.Id ?? null;
+        const merged = mergeMissingPhotoUrlsOntoPlaceDtos(
+          places,
+          buildPhotoUrlLookupFromPlaceList(lastSuggestedStopsForPhotoMerge)
+        );
+        activeRoute = merged.map(mapPlaceDtoToActivePlace);
+        activeRouteCompleted = false;
+        lastRouteExpired = false;
+        renderActiveRoute();
+        updateCreateRouteVisibility();
+        await displayRouteStopsOnMap(merged);
+        const leftPanel = document.querySelector(".layout > .panel");
+        if (leftPanel) leftPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) {
+        alert(e && e.message ? e.message : "Ağ hatası.");
+      }
+    }
+
+    function persistUserLocation(lat, lng, label) {
+      if (!isUsableGeoLatLng(lat, lng)) {
+        console.warn("Geçersiz konum kaydedilmedi (0,0 veya aralık dışı).", lat, lng);
+        return;
+      }
+      localStorage.setItem(LS_LAT, String(lat));
+      localStorage.setItem(LS_LNG, String(lng));
+      if (label != null) localStorage.setItem(LS_LOCATION_LABEL, label);
+      updateHomeMarkerTooltip();
+    }
+
+    let skipNextLocationAutocomplete = false;
+    let locationAutocompleteTimer = null;
+    let locationAutocompleteAbort = null;
+    let locationBlurCommitTimer = null;
+    let placesSessionToken = null;
+    function ensurePlacesSearchSession() {
+      if (!placesSessionToken && typeof crypto !== "undefined" && crypto.randomUUID) {
+        placesSessionToken = crypto.randomUUID();
+      } else if (!placesSessionToken) {
+        placesSessionToken = "st_" + String(Date.now()) + "_" + Math.random().toString(16).slice(2);
+      }
+      return placesSessionToken;
+    }
+    function resetPlacesSearchSession() {
+      placesSessionToken = null;
+    }
+
+    function focusHomeMapOn(lat, lng) {
+      if (!isUsableGeoLatLng(lat, lng)) return;
+      if (typeof L === "undefined") return;
+      const mapEl = document.getElementById("homeMap");
+      if (!mapEl) return;
+      if (!homeMap) initHomeMap();
+      if (!homeMap || !homeMarker) return;
+      homeMarker.setLatLng([lat, lng]);
+      const z = Math.max(homeMap.getZoom(), 16);
+      if (typeof homeMap.flyTo === "function") {
+        homeMap.flyTo([lat, lng], z, { duration: 0.5, easeLinearity: 0.25 });
+      } else {
+        homeMap.setView([lat, lng], z, { animate: true });
+      }
+      requestAnimationFrame(() => {
+        if (homeMap) homeMap.invalidateSize();
+      });
+      setTimeout(() => {
+        if (homeMap) homeMap.invalidateSize();
+      }, 280);
+    }
+
+    function hideLocationAutocomplete() {
+      const panel = document.getElementById("locationAutocomplete");
+      const input = document.getElementById("locationInput");
+      if (panel) {
+        panel.innerHTML = "";
+        panel.classList.remove("open");
+      }
+      if (input) input.setAttribute("aria-expanded", "false");
+    }
+
+    function renderLocationAutocompleteLoading() {
+      const panel = document.getElementById("locationAutocomplete");
+      const input = document.getElementById("locationInput");
+      if (!panel || !input) return;
+      panel.innerHTML = `<div class="location-autocomplete-hint" role="status">Aranıyor…</div>`;
+      panel.classList.add("open");
+      input.setAttribute("aria-expanded", "true");
+    }
+
+    function renderLocationAutocompleteItems(items) {
+      const panel = document.getElementById("locationAutocomplete");
+      const input = document.getElementById("locationInput");
+      if (!panel || !input) return;
+      if (!items.length) {
+        panel.innerHTML = `<div class="location-autocomplete-hint">Mekan bulunamadı. İl/ilçe için Enter ile genel arama denenir.</div>`;
+        panel.classList.add("open");
+        input.setAttribute("aria-expanded", "true");
+        return;
+      }
+      panel.innerHTML = items
+        .map(
+          (p, i) => `
+        <button type="button" class="location-autocomplete-item" role="option" data-idx="${i}">
+          <div class="location-autocomplete-title">${escapeAttr(p.name)}</div>
+          ${p.address ? `<div class="location-autocomplete-sub">${escapeAttr(p.address)}</div>` : ""}
+        </button>`
+        )
+        .join("");
+      panel.classList.add("open");
+      input.setAttribute("aria-expanded", "true");
+      panel.querySelectorAll(".location-autocomplete-item").forEach((btn) => {
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+        });
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.idx);
+          if (Number.isFinite(idx) && items[idx]) void applySelectedPlace(items[idx]);
+        });
+      });
+    }
+
+    async function applySelectedPlace(place) {
+      let lat = place.latitude;
+      let lng = place.longitude;
+      let label = place.name || "";
+      const pid = place.placeId;
+      if (!isUsableGeoLatLng(lat, lng) && pid) {
+        try {
+          const params = new URLSearchParams();
+          params.set("placeId", pid);
+          if (placesSessionToken) params.set("sessionToken", placesSessionToken);
+          const res = await fetch(`${API_ORIGIN}/api/places/details?${params.toString()}`);
+          if (res.ok) {
+            const dto = await res.json();
+            lat = dto.latitude;
+            lng = dto.longitude;
+            label = dto.name || label;
+          }
+        } catch {
+          /* ağ hatası: aşağıda Open-Meteo yedeği */
+        }
+      }
+      if (!isUsableGeoLatLng(lat, lng) && String(label || "").trim()) {
+        try {
+          const g = await geocodeWithOpenMeteo(String(label).trim());
+          lat = g.lat;
+          lng = g.lng;
+          label = g.label;
+        } catch {
+          /* yine de koordinat yoksa aşağıda çıkılır */
+        }
+      }
+      if (!isUsableGeoLatLng(lat, lng)) {
+        alert("Konum koordinatları alınamadı. Listeden başka bir sonuç seçin veya şehir adını yazıp Enter’a basın.");
+        return;
+      }
+      const input = document.getElementById("locationInput");
+      hideLocationAutocomplete();
+      skipNextLocationAutocomplete = true;
+      resetPlacesSearchSession();
+      persistUserLocation(lat, lng, label);
+      if (input) input.value = label;
+      initHomeMap();
+      syncHomeMapToStorage();
+      focusHomeMapOn(lat, lng);
+      await fetchRecommendations();
+    }
+
+    function schedulePlaceAutocomplete(rawQuery) {
+      if (skipNextLocationAutocomplete) {
+        skipNextLocationAutocomplete = false;
+        return;
+      }
+      if (locationAutocompleteTimer) clearTimeout(locationAutocompleteTimer);
+      if (locationAutocompleteAbort) {
+        locationAutocompleteAbort.abort();
+        locationAutocompleteAbort = null;
+      }
+      const q = rawQuery.trim();
+      if (q.length < 4) {
+        hideLocationAutocomplete();
+        return;
+      }
+      locationAutocompleteTimer = setTimeout(async () => {
+        locationAutocompleteAbort = new AbortController();
+        const ac = locationAutocompleteAbort;
+        renderLocationAutocompleteLoading();
+        try {
+          ensurePlacesSearchSession();
+          const params = new URLSearchParams();
+          params.set("query", q);
+          const bias = readLatLngFromStorage();
+          params.set("lat", String(bias.lat));
+          params.set("lng", String(bias.lng));
+          if (placesSessionToken) params.set("sessionToken", placesSessionToken);
+          const res = await fetch(`${API_ORIGIN}/api/places/autocomplete?${params.toString()}`, {
+            signal: ac.signal,
+          });
+          if (ac.signal.aborted) return;
+          if (!res.ok) {
+            hideLocationAutocomplete();
+            return;
+          }
+          const data = await res.json();
+          const items = Array.isArray(data) ? data : [];
+          renderLocationAutocompleteItems(items);
+        } catch (e) {
+          if (e.name === "AbortError") return;
+          hideLocationAutocomplete();
+        } finally {
+          if (locationAutocompleteAbort === ac) locationAutocompleteAbort = null;
+        }
+      }, 600);
+    }
+
+    async function geocodeWithOpenMeteo(query) {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=tr`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Konum servisi hatası.");
+      const data = await res.json();
+      const results = data.results || [];
+      if (!results.length) throw new Error("Adres bulunamadı.");
+      const r = results[0];
+      const label =
+        r.name +
+        (r.admin2 ? ", " + r.admin2 : "") +
+        (r.admin1 ? ", " + r.admin1 : "") +
+        (r.country ? ", " + r.country : "");
+      return { lat: r.latitude, lng: r.longitude, label };
+    }
+
+    async function handleLocationSearchSubmit() {
+      const input = document.getElementById("locationInput");
+      const q = input.value.trim();
+      if (!q) return;
+      hideLocationAutocomplete();
+      try {
+        if (q.length >= 4) {
+          ensurePlacesSearchSession();
+          const params = new URLSearchParams();
+          params.set("query", q);
+          const bias = readLatLngFromStorage();
+          params.set("lat", String(bias.lat));
+          params.set("lng", String(bias.lng));
+          if (placesSessionToken) params.set("sessionToken", placesSessionToken);
+          const res = await fetch(`${API_ORIGIN}/api/places/autocomplete?${params.toString()}`);
+          if (res.ok) {
+            const data = await res.json();
+            const items = Array.isArray(data) ? data : [];
+            const picked = pickLocationItemForQuery(items, q);
+            if (picked) {
+              await applySelectedPlace(picked);
+              return;
+            }
+          }
+        }
+        const { lat, lng, label } = await geocodeWithOpenMeteo(q);
+        if (!isUsableGeoLatLng(lat, lng)) throw new Error("Koordinat alınamadı.");
+        persistUserLocation(lat, lng, label);
+        skipNextLocationAutocomplete = true;
+        input.value = label;
+        initHomeMap();
+        syncHomeMapToStorage();
+        focusHomeMapOn(lat, lng);
+        await fetchRecommendations();
+      } catch (e) {
+        alert(e.message || "Konum aranamadı.");
+      }
+    }
+
+    async function bootstrapLocationAndRecommendations() {
+      renderRecommendationsLoading();
+      renderSuggestedPublicRouteLoading();
+      const input = document.getElementById("locationInput");
+      const latS = localStorage.getItem(LS_LAT);
+      const lngS = localStorage.getItem(LS_LNG);
+      const label = localStorage.getItem(LS_LOCATION_LABEL) || "";
+      if (latS && lngS) {
+        const lat = parseFloat(latS);
+        const lng = parseFloat(lngS);
+        if (isUsableGeoLatLng(lat, lng)) {
+          skipNextLocationAutocomplete = true;
+          input.value = label;
+          initHomeMap();
+          syncHomeMapToStorage();
+          focusHomeMapOn(lat, lng);
+          await fetchRecommendations();
+          return;
+        }
+        localStorage.removeItem(LS_LAT);
+        localStorage.removeItem(LS_LNG);
+      }
+      if (typeof getLocation !== "function") {
+        document.getElementById("suggestionsList").innerHTML =
+          `<div class="empty-text">Konum modülü yüklenemedi.</div>`;
+        renderSuggestedPublicRouteMessage("Konum modülü yüklenemedi.");
+        return;
+      }
+      getLocation(
+        async (lat, lon) => {
+          if (!isUsableGeoLatLng(lat, lon)) {
+            document.getElementById("suggestionsList").innerHTML =
+              `<div class="empty-text">Konum geçersiz. Arama kutusundan şehir veya adres seçin.</div>`;
+            renderSuggestedPublicRouteMessage("Geçerli konum gerekir.");
+            return;
+          }
+          persistUserLocation(lat, lon, "");
+          skipNextLocationAutocomplete = true;
+          input.value = "";
+          initHomeMap();
+          syncHomeMapToStorage();
+          focusHomeMapOn(lat, lon);
+          const prevCategory = reco.recommendationCategory;
+          reco.recommendationCategory = "";
+          await fetchRecommendations();
+          reco.recommendationCategory = prevCategory;
+        },
+        () => {
+          document.getElementById("suggestionsList").innerHTML =
+            `<div class="empty-text">Konum alınamadı. Neredesin? alanına yazıp Enter kullanın.</div>`;
+          renderSuggestedPublicRouteMessage("Konum alınamadı; önerilen rota için konum gerekir.");
+        }
+      );
+    }
+
+    async function handleLocateMe() {
+      const btn = document.getElementById("locateMeBtn");
+      const input = document.getElementById("locationInput");
+      if (!btn) return;
+
+      const initialLabel = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.2rem; height:1.2rem; animation: locate-spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>`;
+
+      try {
+        if (typeof getLocation !== "function") {
+          throw new Error("Konum modülü yüklenemedi.");
+        }
+        const { lat, lng } = await new Promise((resolve, reject) => {
+          getLocation(
+            (latitude, longitude) => resolve({ lat: latitude, lng: longitude }),
+            () => reject(new Error("Konum alınamadı. Tarayıcı iznini kontrol edin."))
+          );
+        });
+        if (!isUsableGeoLatLng(lat, lng)) {
+          throw new Error("GPS geçersiz konum döndü. Haritadan veya arama ile seçin.");
+        }
+
+        localStorage.removeItem(LS_LOCATION_LABEL);
+        persistUserLocation(lat, lng, "Konumum");
+        skipNextLocationAutocomplete = true;
+        if (input) input.value = "Konumum";
+        initHomeMap();
+        syncHomeMapToStorage();
+        focusHomeMapOn(lat, lng);
+        await fetchRecommendations();
+      } catch (e) {
+        alert(e && e.message ? e.message : "Konum alınamadı. Tarayıcı iznini kontrol edin.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = initialLabel || "🎯";
+      }
+    }
+
+    function setupRecoFilters() {
+      document.querySelectorAll("#distanceOptions .option-btn-reco").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#distanceOptions .option-btn-reco").forEach((x) => x.classList.remove("active"));
+          btn.classList.add("active");
+          reco.filters.distance = Number(btn.dataset.distance);
+        });
+      });
+      document.querySelectorAll("#recoCategoryOptions .option-btn-reco").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#recoCategoryOptions .option-btn-reco").forEach((x) => x.classList.remove("active"));
+          btn.classList.add("active");
+          reco.recommendationCategory = btn.dataset.recoCategory || "";
+          renderRecoTagPanel(reco.recommendationCategory);
+        });
+      });
+      document.querySelectorAll("#sortOptions .option-btn-reco").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#sortOptions .option-btn-reco").forEach((x) => x.classList.remove("active"));
+          btn.classList.add("active");
+          reco.sortBy = btn.dataset.sort;
+          const sorted = applySorting(reco.recommendationRows);
+          renderSuggestions(sorted);
+        });
+      });
+      document.getElementById("filterBtn").addEventListener("click", () => {
+        filterDropdownEl.classList.toggle("open");
+      });
+      document.getElementById("applyFiltersBtn").addEventListener("click", async () => {
+        filterDropdownEl.classList.remove("open");
+        const ok = await fetchRecommendations();
+        if (ok) { /* toast optional */ }
+      });
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".reco-filter-wrap")) filterDropdownEl.classList.remove("open");
+      });
+      renderRecoTagPanel("");
+    }
+
+    function applySorting(places) {
+      const list = [...places]; // orijinali bozma
+      if (reco.sortBy === "rating") {
+        return list.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+      }
+      if (reco.sortBy === "distance") {
+        return list.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+      }
+      return list;
+    }
+
+    /** Sağ paneldeki mesafe = üst sınır; daha geniş yarıçapla istek atılmaz (scroll ile 2 km açılması yok). */
+    function getRecoDistanceSequence(baseMeters) {
+      const base = Math.round(Number(baseMeters));
+      if (!Number.isFinite(base) || base <= 0) return [2000];
+      return [base];
+    }
+
+    function filterRecoRowsWithinMeters(rows, maxMeters) {
+      if (!Array.isArray(rows) || !rows.length) return [];
+      const cap = Number(maxMeters);
+      if (!Number.isFinite(cap) || cap <= 0) return rows;
+      const slackM = 20;
+      return rows.filter((p) => {
+        const dKm = Number(p.distanceKm);
+        if (!Number.isFinite(dKm)) return false;
+        return dKm * 1000 <= cap + slackM;
+      });
+    }
+
+    function mergeUniquePlacesById(existing, incoming) {
+      const seen = new Set(existing.map((p) => String(p.id)));
+      const merged = [...existing];
+      for (const p of incoming) {
+        const id = String(p.id);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        merged.push(p);
+      }
+      return merged;
+    }
+
+    let suggestionsObserver = null;
+    function setupSuggestionsInfiniteScroll() {
+      const target = document.getElementById("suggestionsSentinel");
+      if (!target) return;
+      if (target.dataset.bound === "1") return;
+      target.dataset.bound = "1";
+
+      const root =
+        document.querySelector('section.panel:nth-of-type(3) .panel-content') || null;
+
+      if ("IntersectionObserver" in window) {
+        suggestionsObserver = new IntersectionObserver(
+          (entries) => {
+            const hit = entries.some((e) => e.isIntersecting);
+            if (hit) void loadMoreSuggestionsIfNeeded();
+          },
+          { root, rootMargin: "250px", threshold: 0.01 }
+        );
+        suggestionsObserver.observe(target);
+      } else {
+        const scrollEl = root || window;
+        scrollEl.addEventListener("scroll", () => {
+          void loadMoreSuggestionsIfNeeded();
+        });
+      }
+    }
+
+    function setSuggestionsLoadingMore(isLoading) {
+      reco.isLoadingMore = !!isLoading;
+      const el = document.getElementById("suggestionsLoadMore");
+      if (!el) return;
+      el.style.display = isLoading ? "block" : "none";
+    }
+
+    async function fetchRecommendationsWithRadius(radiusMeters) {
+      syncRecoSelectedTags();
+      const token = localStorage.getItem("routa_token");
+      if (!token) return { ok: false, rows: [] };
+
+      const anchor = getRecommendationAnchorOrNull();
+      if (!anchor) return { ok: false, rows: [] };
+      const { lat, lng } = anchor;
+
+      const params = new URLSearchParams();
+      params.set("lat", String(lat));
+      params.set("lng", String(lng));
+      params.set("radius", String(radiusMeters));
+      if (reco.recommendationCategory) params.set("category", reco.recommendationCategory);
+      if (reco.recoSelectedTags.length > 0) params.set("tagFilter", reco.recoSelectedTags.join(","));
+      params.set("topN", "60");
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Recommendation?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return { ok: false, rows: [] };
+        }
+        if (!res.ok) {
+          console.warn("Recommendation API hatası:", res.status, await res.text().catch(() => ""));
+          return { ok: false, rows: [] };
+        }
+        const data = await res.json();
+        const raw = Array.isArray(data) ? data : [];
+        const normalized = raw.map(normalizeRecommendedRow).filter(Boolean);
+        return { ok: true, rows: normalized };
+      } catch (e) {
+        console.warn("Recommendation isteği başarısız:", e);
+        return { ok: false, rows: [] };
+      }
+    }
+
+    async function loadMoreSuggestionsIfNeeded() {
+      if (reco.isLoadingMore) return;
+
+      const sorted = applySorting(reco.recommendationRows);
+
+      // 1) Önce elimizdeki listeyi sayfalayarak göster
+      if (reco.visibleCount < sorted.length) {
+        reco.visibleCount = Math.min(sorted.length, reco.visibleCount + reco.pageSize);
+        renderSuggestions(sorted);
+        return;
+      }
+
+      // 2) Liste bitti: mesafeyi artırarak yeni sonuç çek
+      if (!Array.isArray(reco.distanceSequence) || reco.distanceSequence.length === 0) return;
+      if (reco.distanceSeqIndex >= reco.distanceSequence.length - 1) return;
+
+      reco.distanceSeqIndex += 1;
+      const nextRadius = reco.distanceSequence[reco.distanceSeqIndex];
+
+      setSuggestionsLoadingMore(true);
+      try {
+        const { ok, rows } = await fetchRecommendationsWithRadius(nextRadius);
+        if (!ok) return;
+        if (rows && rows.length) {
+          cachePhotoUrlsFromRecoRows(rows);
+          const cap = Number(reco.filters?.distance || 1000);
+          reco.recommendationRows = filterRecoRowsWithinMeters(
+            mergeUniquePlacesById(reco.recommendationRows, rows),
+            cap
+          );
+          if (!reco.recommendationCategory) reco.allRows = reco.recommendationRows;
+          const newSorted = applySorting(reco.recommendationRows);
+          reco.visibleCount = Math.min(newSorted.length, reco.visibleCount + reco.pageSize);
+          renderSuggestions(newSorted);
+        }
+      } finally {
+        setSuggestionsLoadingMore(false);
+      }
+    }
+
+    function renderSuggestions(places, emptyMessage) {
+      const suggestions = document.getElementById("suggestionsList");
+      suggestions.classList.remove("is-loading");
+
+      if (!places.length) {
+        const msg =
+          emptyMessage ||
+          "Aradığınız türde mekan bu çevrede yok. Filtreyi veya mesafeyi değiştirip tekrar deneyin.";
+        suggestions.innerHTML = `<div class="empty-text">${escapeAttr(msg)}</div>`;
+        return;
+      }
+
+      if (!Number.isFinite(reco.visibleCount) || reco.visibleCount <= 0) {
+        reco.visibleCount = Math.min(reco.pageSize, places.length);
+      }
+      const visible = places.slice(0, Math.max(0, Math.min(reco.visibleCount, places.length)));
+
+      const canShowMoreLocal = reco.visibleCount < places.length;
+      const canFetchMoreRemote =
+        Array.isArray(reco.distanceSequence) &&
+        reco.distanceSequence.length > 0 &&
+        reco.distanceSeqIndex < reco.distanceSequence.length - 1;
+
+      suggestions.innerHTML = visible
+        .map((place) => {
+          const catName = categories.find((c) => c.id === Number(place.categoryId))?.name || "Mekan";
+          const distLabel = formatDistanceKm(place.distanceKm);
+          const isFav = isFavoritePlace(place.id);
+          const tagStr = (Array.isArray(place.tags) ? place.tags.slice(0, 4) : [])
+            .map((tag) => `<span class="suggestion-tag">${escapeAttr(tag)}</span>`)
+            .join("");
+          const fallbackUrl = place.image;
+          const primaryUrl = place.photoUrl ? place.photoUrl : fallbackUrl;
+          return `
+        <article class="suggestion-card">
+          <img class="suggestion-card-img" src="${escapeAttr(primaryUrl)}" alt="" loading="lazy" decoding="async" onerror='this.onerror=null;this.src=${JSON.stringify(fallbackUrl)};'>
+          <div class="suggestion-info">
+            <div class="suggestion-head">
+              <h3>${escapeAttr(place.name)}</h3>
+            </div>
+            <div class="suggestion-meta">
+              <span>${escapeAttr(catName)} · ${escapeAttr(place.area)} · ${distLabel}</span>
+              <span>${escapeAttr(String(place.rating))}</span>
+            </div>
+            <div class="suggestion-tags">
+              ${tagStr}
+            </div>
+            <div class="suggestion-actions" style="margin-top: auto; padding-top: 12px; display: flex; gap: 8px; align-items: center;">
+              <div style="flex: 1;">
+                <button type="button" class="btn btn-primary btn-add-to-route" style="width: 100%; font-size: 0.8rem; padding: 6px; box-shadow: none; ${steps.some(s => s.selectedPlace && String(s.selectedPlace.id) === String(place.id)) ? 'display: none;' : ''}" data-place="${escapeAttr(JSON.stringify(place))}" onclick="addPlaceToRouteFromSuggestions(this.getAttribute('data-place'))">Rotaya Ekle</button>
+              </div>
+              <button
+                type="button"
+                class="detail-btn"
+                title="Detayları İncele"
+                data-place="${escapeAttr(JSON.stringify(place))}"
+                onclick="openPlaceDetail(this.getAttribute('data-place'))"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1.1rem; height:1.1rem;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+              <button
+                type="button"
+                class="fav-btn ${isFav ? 'active' : ''}"
+                style="margin: 0;"
+                data-place-id="${escapeAttr(String(place.id))}"
+                onclick="toggleFavorite('${escapeAttr(String(place.id))}', event)"
+                aria-label="${isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}"
+                title="${isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}"
+              >${isFav ? '♥' : '♡'}</button>
+            </div>
+          </div>
+        </article>
+      `;
+        })
+        .join("");
+
+      if (canShowMoreLocal || canFetchMoreRemote) {
+        suggestions.insertAdjacentHTML(
+          "beforeend",
+          `
+            <div id="suggestionsLoadMore" class="reco-loading-block" style="margin-top: 8px; display: none;">
+              <div class="reco-spinner"></div>
+              <p class="reco-loading-title">Daha fazla mekan yükleniyor...</p>
+            </div>
+            <div id="suggestionsSentinel" style="height: 1px;"></div>
+          `
+        );
+      } else {
+        suggestions.insertAdjacentHTML("beforeend", `<div id="suggestionsSentinel" style="height: 1px;"></div>`);
+      }
+
+      setupSuggestionsInfiniteScroll();
+    }
+
+    function renderActiveRoute() {
+      const plannerBuilder = document.getElementById('plannerBuilder');
+      const plannerActiveRoute = document.getElementById('plannerActiveRoute');
+      const plannerTitle = document.getElementById('plannerTitle');
+      const plannerSubtitle = document.getElementById('plannerSubtitle');
+      const activeRouteList = document.getElementById('activeRouteList');
+      const routeStatus = document.getElementById('routeStatus');
+      const newRouteBtn = document.getElementById('newRouteBtn');
+
+      document.body.classList.toggle('has-active-route', activeRoute && activeRoute.length > 0);
+
+      if (!activeRoute || !activeRoute.length) {
+        plannerBuilder.classList.remove('hidden');
+        plannerActiveRoute.classList.add('hidden');
+        plannerTitle.textContent = 'Rota Planla';
+        plannerSubtitle.textContent = 'Gününüzü adım adım organize edin.';
+        activeRouteList.innerHTML = `<div class="empty-text">${lastRouteExpired ? 'Önceki rota sona erdi.' : 'Henüz rota oluşturulmadı.'}</div>`;
+        routeStatus.textContent = 'Bekliyor';
+        routeStatus.classList.remove('done');
+        newRouteBtn.classList.add('hidden');
+        return;
+      }
+
+      plannerBuilder.classList.add('hidden');
+      plannerActiveRoute.classList.remove('hidden');
+      plannerTitle.textContent = 'Aktif Rota';
+      routeStatus.textContent = activeRouteCompleted ? 'Tamamlandı' : 'Aktif';
+      routeStatus.classList.toggle('done', activeRouteCompleted);
+      newRouteBtn.classList.remove('hidden');
+
+      activeRouteList.innerHTML = activeRoute.map((place, index) => {
+        const categoryName = categories.find((c) => c.id === Number(place.categoryId))?.name || 'Mekan';
+        const addressLabel = place.address || place.area || 'Adres bilgisi yok';
+        const distanceLabel = place.distanceKm != null ? formatDistanceKm(place.distanceKm) : null;
+        const ratingLabel = place.rating != null ? `${place.rating}` : null;
+        const detailBits = [categoryName, distanceLabel, ratingLabel ? `Puan ${ratingLabel}` : null].filter(Boolean).join(' · ');
+        const primarySrc = place.photoUrl || place.image || '';
+        const fallbackUrl = place.image || ROUTE_THUMB_PLACEHOLDER;
+        const isFav = isFavoritePlace(place.id);
+
+        return `
+        <div class="route-item" style="position: relative;">
+          <div class="route-index">${index + 1}</div>
+          <img class="route-thumb" src="${escapeAttr(primarySrc)}" alt="${escapeAttr(place.name || 'Mekan')}" loading="lazy" decoding="async" onerror='this.onerror=null;this.src=${JSON.stringify(fallbackUrl)};this.onerror=function(){this.onerror=null;this.src=${JSON.stringify(ROUTE_THUMB_PLACEHOLDER)};}'>
+          <div class="route-content" style="padding-right: 64px;">
+            <div class="route-name">${escapeAttr(place.name || 'Mekan')}</div>
+            <div class="route-meta">${escapeAttr(addressLabel)}</div>
+            <div class="route-meta">${escapeAttr(detailBits || 'Kategori bilgisi yok')}</div>
+          </div>
+          <div style="position: absolute; bottom: 12px; right: 12px; display: flex; gap: 6px;">
+            <button
+              type="button"
+              class="detail-btn"
+              title="Detayları İncele"
+              data-place="${escapeAttr(JSON.stringify(place))}"
+              onclick="openPlaceDetail(this.getAttribute('data-place'))"
+              style="width: 28px; height: 28px; margin: 0;"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1rem; height:1rem;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+            <button
+              type="button"
+              class="fav-btn ${isFav ? 'active' : ''}"
+              style="width: 28px; height: 28px; margin: 0; font-size: 0.95rem; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
+              data-place-id="${escapeAttr(String(place.id))}"
+              onclick="toggleFavorite('${escapeAttr(String(place.id))}', event)"
+              aria-label="${isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}"
+              title="${isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}"
+            >${isFav ? '♥' : '♡'}</button>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    async function handleCreateRoute() {
+      const selected = steps.filter((step) => step.selectedPlace).map((step) => step.selectedPlace);
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return;
+      }
+      const placeIds = selected.map((p) => p.id).filter(Boolean);
+      if (!placeIds.length) {
+        alert("Önce mekan seçin.");
+        return;
+      }
+
+      for (const sp of selected) {
+        if (sp && sp.id && sp.photoUrl) rememberPlacePhotoUrl(sp.id, sp.photoUrl);
+      }
+
+      const btn = document.getElementById("createRouteBtn");
+      if (btn) {
+        btn.disabled = true;
+        if (!btn.dataset.defaultCreateLabel) btn.dataset.defaultCreateLabel = btn.textContent.trim();
+        btn.textContent = "Oluşturuluyor…";
+      }
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Routes`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ placeIds }),
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!res.ok) {
+          let msg = "Rota oluşturulamadı.";
+          try {
+            const t = await res.text();
+            if (t) msg = t;
+          } catch {
+            /* ignore */
+          }
+          alert(msg);
+          return;
+        }
+
+        const data = await res.json();
+        const places = data.places || data.Places || [];
+        activeRouteId = data.id ?? data.Id ?? null;
+        const fromSelected = buildPhotoUrlLookupFromPlaceList(selected);
+        const merged = mergeMissingPhotoUrlsOntoPlaceDtos(places, fromSelected);
+        activeRoute = merged.map(mapPlaceDtoToActivePlace);
+        activeRouteCompleted = false;
+        lastRouteExpired = false;
+        renderActiveRoute();
+        updateCreateRouteVisibility();
+        await displayRouteStopsOnMap(merged);
+
+        const leftPanel = document.querySelector(".layout > .panel");
+        if (leftPanel) leftPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) {
+        alert(e && e.message ? e.message : "Ağ hatası.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = btn.dataset.defaultCreateLabel || "Rotayı Oluştur";
+        }
+      }
+    }
+
+    function handleNewRouteRequest() {
+      if (!activeRoute.length) {
+        startSequentialSelection();
+        return;
+      }
+
+      openRenewRouteModal();
+    }
+
+    function resetPlannerState() {
+      steps = INITIAL_STEPS.map(step => ({ ...step }));
+      flow.stepIds = [];
+      flow.currentIndex = 0;
+      renderSteps();
+      updateCreateRouteVisibility();
+      syncSuggestionsAndSteps();
+    }
+
+    async function hydrateActiveRouteFromServer() {
+      const token = localStorage.getItem("routa_token");
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Routes/active`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+        if (res.status === 404) {
+          activeRoute = [];
+          activeRouteId = null;
+          activeRouteCompleted = false;
+          lastRouteExpired = false;
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        const places = data.places || data.Places || [];
+        activeRouteId = data.id ?? data.Id ?? null;
+        const lookup = buildPhotoUrlLookupFromPlaceList([
+          ...(reco.recommendationRows || []),
+          ...(plannerStepPlacesRaw || []),
+        ]);
+        const merged = mergeMissingPhotoUrlsOntoPlaceDtos(places, lookup);
+        activeRoute = merged.map(mapPlaceDtoToActivePlace);
+        activeRouteCompleted = false;
+        lastRouteExpired = false;
+      } catch {
+        /* ağ hatası: mevcut boş state korunur */
+      }
+    }
+
+    async function patchActiveRouteStatus(newStatus) {
+      const token = localStorage.getItem("routa_token");
+      const id = activeRouteId;
+      if (!token || !id) return true;
+      try {
+        const res = await fetch(
+          `${API_ORIGIN}/api/Routes/${encodeURIComponent(id)}/status?status=${encodeURIComponent(newStatus)}`,
+          { method: "PATCH", headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return false;
+        }
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function handleRenewRouteChoice(isCompleted) {
+      closeRenewRouteModal();
+
+      const statusName = isCompleted ? "Completed" : "Cancelled";
+      await patchActiveRouteStatus(statusName);
+
+      activeRoute = [];
+      activeRouteId = null;
+      activeRouteCompleted = false;
+      clearRouteStopsOnMap();
+      if (isCompleted) {
+        lastRouteExpired = false;
+        resetPlannerState();
+        renderActiveRoute();
+
+        const appRoot = document.querySelector('.app');
+        if (appRoot) {
+          appRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else {
+        lastRouteExpired = true;
+        renderActiveRoute();
+        updateCreateRouteVisibility();
+        startSequentialSelection();
+      }
+    }
+
+    document.getElementById('addStepBtn').addEventListener('click', addStep);
+    document.getElementById('fetchPlacesBtn').addEventListener('click', startSequentialSelection);
+    document.getElementById('createRouteBtn').addEventListener('click', handleCreateRoute);
+    document.getElementById('newRouteBtn').addEventListener('click', handleNewRouteRequest);
+    document.getElementById('favoritesBtn').addEventListener('click', async () => {
+      favoriteCategoryFilter = "";
+      renderFavoritesCategoryFilters();
+      await loadFavorites();
+      openFavoritesPage();
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', closePlacesModal);
+    document.getElementById('prevStepBtn').addEventListener('click', goToPreviousPlannerStep);
+    document.getElementById('closeFavoritesPageBtn').addEventListener('click', closeFavoritesPage);
+    document.getElementById('renewCompletedBtn').addEventListener('click', () => void handleRenewRouteChoice(true));
+    document.getElementById('renewNotCompletedBtn').addEventListener('click', () => void handleRenewRouteChoice(false));
+    document.getElementById('cancelRenewBtn').addEventListener('click', closeRenewRouteModal);
+    document.getElementById('locationInput').addEventListener('focus', () => {
+      if (locationBlurCommitTimer) {
+        clearTimeout(locationBlurCommitTimer);
+        locationBlurCommitTimer = null;
+      }
+      resetPlacesSearchSession();
+    });
+    document.getElementById("locationInput").addEventListener("blur", () => {
+      if (locationBlurCommitTimer) clearTimeout(locationBlurCommitTimer);
+      locationBlurCommitTimer = setTimeout(() => {
+        locationBlurCommitTimer = null;
+        const panel = document.getElementById("locationAutocomplete");
+        if (panel && panel.classList.contains("open")) return;
+        const input = document.getElementById("locationInput");
+        if (!input) return;
+        const q = input.value.trim();
+        if (q.length < 4) return;
+        const savedLabel = (localStorage.getItem(LS_LOCATION_LABEL) || "").trim();
+        if (q === savedLabel) return;
+        void handleLocationSearchSubmit();
+      }, 240);
+    });
+    document.getElementById('locationInput').addEventListener('input', (e) => {
+      schedulePlaceAutocomplete(e.target.value || "");
+    });
+    document.getElementById('locationInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        hideLocationAutocomplete();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleLocationSearchSubmit();
+      }
+    });
+    document.getElementById('locateMeBtn').addEventListener('click', () => void handleLocateMe());
+    function parseJwtPayload(token) {
+      if (!token || typeof token !== "string") return null;
+      const parts = token.split(".");
+      if (parts.length < 2) return null;
+      try {
+        const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const decoded = decodeURIComponent(
+          atob(payload)
+            .split("")
+            .map((ch) => `%${(`00${ch.charCodeAt(0).toString(16)}`).slice(-2)}`)
+            .join("")
+        );
+        return JSON.parse(decoded);
+      } catch {
+        return null;
+      }
+    }
+
+    function getTokenPayloadEmail() {
+      const token = localStorage.getItem("routa_token");
+      const payload = parseJwtPayload(token || "");
+      if (!payload || typeof payload !== "object") return "";
+      return payload.email || payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"] || "";
+    }
+
+    function setProfileDisplay(email) {
+      const safeEmail = (email || "").trim();
+      const menuEmail = document.getElementById("profileMenuEmail");
+      const avatar = document.getElementById("profileAvatar");
+      if (menuEmail) menuEmail.textContent = safeEmail || "Giriş yapan kullanıcı";
+
+      const left = safeEmail.split("@")[0] || "PR";
+      const initials = left
+        .split(/[._\s-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || "")
+        .join("") || "PR";
+      if (avatar) avatar.textContent = initials;
+    }
+
+    function openProfileMenu() {
+      const menu = document.getElementById("profileMenu");
+      const toggle = document.getElementById("profileToggleBtn");
+      if (!menu || !toggle) return;
+      menu.classList.add("open");
+      toggle.setAttribute("aria-expanded", "true");
+    }
+
+    function closeProfileMenu() {
+      const menu = document.getElementById("profileMenu");
+      const toggle = document.getElementById("profileToggleBtn");
+      if (!menu || !toggle) return;
+      menu.classList.remove("open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+
+    async function fetchCurrentUserProfile() {
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return null;
+      }
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return null;
+        }
+
+        if (!res.ok) return null;
+
+        const data = await res.json();
+        currentUserProfile = {
+          email: data?.email || "",
+          phoneNumber: data?.phoneNumber || "",
+          location: data?.location || "",
+        };
+
+        setProfileDisplay(currentUserProfile.email || getTokenPayloadEmail());
+        return currentUserProfile;
+      } catch {
+        return null;
+      }
+    }
+
+    function fillProfileEditForm() {
+      const emailInput = document.getElementById("profileEmailInput");
+      const phoneInput = document.getElementById("profilePhoneInput");
+      const locationInput = document.getElementById("profileLocationInput");
+      if (emailInput) emailInput.value = currentUserProfile?.email || getTokenPayloadEmail() || "";
+      if (phoneInput) phoneInput.value = currentUserProfile?.phoneNumber || "";
+      if (locationInput) locationInput.value = currentUserProfile?.location || "";
+    }
+
+    function clearProfileMessage(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = "";
+      el.classList.remove("error", "success");
+    }
+
+    function setProfileMessage(elId, text, kind) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = text || "";
+      el.classList.remove("error", "success");
+      if (kind === "error" || kind === "success") el.classList.add(kind);
+    }
+
+    async function openProfileEditModal() {
+      closeProfileMenu();
+      clearProfileMessage("profileEditMessage");
+      if (!currentUserProfile) {
+        await fetchCurrentUserProfile();
+      }
+      fillProfileEditForm();
+      document.getElementById("profileEditModal").classList.add("open");
+    }
+
+    function closeProfileEditModal() {
+      document.getElementById("profileEditModal").classList.remove("open");
+    }
+
+    async function submitProfileEdit(event) {
+      event.preventDefault();
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return;
+      }
+
+      const saveBtn = document.getElementById("saveProfileBtn");
+      const phoneValue = document.getElementById("profilePhoneInput")?.value?.trim() || "";
+      const locationValue = document.getElementById("profileLocationInput")?.value?.trim() || "";
+
+      setProfileMessage("profileEditMessage", "", null);
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Kaydediliyor…";
+      }
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Auth/profile`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            phoneNumber: phoneValue || null,
+            location: locationValue || null,
+          }),
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!res.ok) {
+          setProfileMessage("profileEditMessage", "Profil güncellenemedi. Bilgileri kontrol edip tekrar deneyin.", "error");
+          return;
+        }
+
+        const data = await res.json();
+        currentUserProfile = {
+          email: data?.email || getTokenPayloadEmail() || "",
+          phoneNumber: data?.phoneNumber || "",
+          location: data?.location || "",
+        };
+        setProfileDisplay(currentUserProfile.email);
+        setProfileMessage("profileEditMessage", "Profil bilgileri güncellendi.", "success");
+      } catch {
+        setProfileMessage("profileEditMessage", "Ağ hatası oluştu. Lütfen tekrar deneyin.", "error");
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Kaydet";
+        }
+      }
+    }
+
+    function openChangePasswordModal() {
+      closeProfileMenu();
+      clearProfileMessage("changePasswordMessage");
+      document.getElementById("changePasswordForm")?.reset();
+      document.getElementById("changePasswordModal").classList.add("open");
+    }
+
+    function closeChangePasswordModal() {
+      document.getElementById("changePasswordModal").classList.remove("open");
+    }
+
+    async function submitChangePassword(event) {
+      event.preventDefault();
+      const token = localStorage.getItem("routa_token");
+      if (!token) {
+        window.location.replace("/login.html");
+        return;
+      }
+
+      const currentPassword = document.getElementById("currentPasswordInput")?.value || "";
+      const newPassword = document.getElementById("newPasswordInput")?.value || "";
+      const confirmNewPassword = document.getElementById("confirmNewPasswordInput")?.value || "";
+
+      if (!currentPassword || !newPassword || !confirmNewPassword) {
+        setProfileMessage("changePasswordMessage", "Tüm alanları doldurun.", "error");
+        return;
+      }
+
+      if (newPassword !== confirmNewPassword) {
+        setProfileMessage("changePasswordMessage", "Yeni şifreler aynı olmalı.", "error");
+        return;
+      }
+
+      const saveBtn = document.getElementById("savePasswordBtn");
+      setProfileMessage("changePasswordMessage", "", null);
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Güncelleniyor…";
+      }
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/Auth/change-password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            currentPassword,
+            newPassword,
+          }),
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("routa_token");
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!res.ok) {
+          setProfileMessage("changePasswordMessage", "Şifre değiştirilemedi. Mevcut şifreyi ve yeni şifre kurallarını kontrol edin.", "error");
+          return;
+        }
+
+        setProfileMessage("changePasswordMessage", "Şifre başarıyla güncellendi.", "success");
+        document.getElementById("changePasswordForm")?.reset();
+      } catch {
+        setProfileMessage("changePasswordMessage", "Ağ hatası oluştu. Lütfen tekrar deneyin.", "error");
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Şifreyi Güncelle";
+        }
+      }
+    }
+
+    function logoutFromApp() {
+      localStorage.removeItem("routa_token");
+      window.location.replace("/login.html");
+    }
+
+    document.getElementById("logoutBtn")?.addEventListener("click", () => {
+      closeProfileMenu();
+      logoutFromApp();
+    });
+
+    document.getElementById('profileToggleBtn').addEventListener('click', (event) => {
+      event.stopPropagation();
+      const menu = document.getElementById('profileMenu');
+      const isOpen = menu.classList.contains('open');
+      if (isOpen) closeProfileMenu();
+      else openProfileMenu();
+    });
+
+    document.getElementById('openEditProfileBtn').addEventListener('click', openProfileEditModal);
+    document.getElementById('openChangePasswordBtn').addEventListener('click', openChangePasswordModal);
+    document.getElementById('pastRoutesBtn').addEventListener('click', () => {
+      closeProfileMenu();
+      openPastRoutesPage();
+    });
+    document.getElementById('closePastRoutesPageBtn').addEventListener('click', closePastRoutesPage);
+    document.getElementById('profileEditForm').addEventListener('submit', submitProfileEdit);
+    document.getElementById('changePasswordForm').addEventListener('submit', submitChangePassword);
+    document.getElementById('closeProfileEditModalBtn').addEventListener('click', closeProfileEditModal);
+    document.getElementById('cancelProfileEditBtn').addEventListener('click', closeProfileEditModal);
+    document.getElementById('closeChangePasswordModalBtn').addEventListener('click', closeChangePasswordModal);
+    document.getElementById('cancelChangePasswordBtn').addEventListener('click', closeChangePasswordModal);
+
+    window.openPlaceDetail = function (placeStr) {
+      if (!placeStr) return;
+      let place;
+      try { place = JSON.parse(placeStr); } catch (e) { return; }
+      const modal = document.getElementById("placeDetailModal");
+      if (!modal) return;
+      const img = document.getElementById("detailModalImage");
+      const title = document.getElementById("detailModalTitle");
+      const meta = document.getElementById("detailModalMeta");
+      const rating = document.getElementById("detailModalRating");
+      const tagsContainer = document.getElementById("detailModalTags");
+
+      const fallbackUrl = place.image;
+      const primaryUrl = place.photoUrl ? place.photoUrl : fallbackUrl;
+      img.src = primaryUrl;
+      img.onerror = () => { img.src = fallbackUrl; };
+
+      title.textContent = place.name || "Mekan Detayı";
+      const catName = categories.find((c) => c.id === Number(place.categoryId))?.name || "Mekan";
+      const distLabel = formatDistanceKm(place.distanceKm);
+      const metaParts = [catName];
+      if (distLabel && distLabel !== "—") metaParts.push(distLabel);
+      meta.textContent = metaParts.join(" · ");
+
+      const addressEl = document.getElementById("detailModalAddress");
+      const addressTextEl = document.getElementById("detailModalAddressText");
+      const fullAddress = (place.address || "").trim();
+      if (fullAddress) {
+        addressTextEl.textContent = fullAddress;
+        addressEl.style.display = "flex";
+      } else if (place.area) {
+        addressTextEl.textContent = place.area;
+        addressEl.style.display = "flex";
+      } else {
+        addressEl.style.display = "none";
+      }
+      rating.textContent = place.rating && place.rating !== "—" ? `★ ${place.rating}` : "Puan Yok";
+      const tags = Array.isArray(place.tags) ? place.tags : [];
+      tagsContainer.innerHTML = tags.map(t => `<span class="suggestion-tag" style="padding: 6px 12px; font-size: 0.85rem;">${escapeAttr(t)}</span>`).join("");
+
+      const addBtn = document.getElementById("detailModalAddBtn");
+      const isInSteps = steps.some(s => s.selectedPlace && String(s.selectedPlace.id) === String(place.id));
+      if ((activeRoute && activeRoute.length > 0) || isInSteps) {
+        addBtn.style.display = "none";
+      } else {
+        addBtn.style.display = "block";
+        addBtn.onclick = () => {
+          addPlaceToRouteFromSuggestions(placeStr);
+          closePlaceDetailModal();
+        };
+      }
+
+      const favBtn = document.getElementById("detailModalFavBtn");
+      const isFav = isFavoritePlace(place.id);
+      favBtn.className = `fav-btn ${isFav ? 'active' : ''}`;
+      favBtn.innerHTML = isFav ? '♥' : '♡';
+      favBtn.onclick = async (e) => {
+        await toggleFavorite(String(place.id), e);
+        const nowFav = isFavoritePlace(place.id);
+        favBtn.className = `fav-btn ${nowFav ? 'active' : ''}`;
+        favBtn.innerHTML = nowFav ? '♥' : '♡';
+      };
+
+      modal.classList.add("open");
+    };
+
+    function closePlaceDetailModal() {
+      const modal = document.getElementById("placeDetailModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    document.getElementById('closeDetailModalBtn')?.addEventListener('click', closePlaceDetailModal);
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.location-input-wrap')) hideLocationAutocomplete();
+      if (!e.target.closest('.profile-wrap')) closeProfileMenu();
+    });
+
+    document.getElementById('placesModal').addEventListener('click', (event) => {
+      if (event.target.id === 'placesModal') closePlacesModal();
+    });
+    document.getElementById('placeDetailModal').addEventListener('click', (event) => {
+      if (event.target.id === 'placeDetailModal') closePlaceDetailModal();
+    });
+    document.getElementById('renewRouteModal').addEventListener('click', (event) => {
+      if (event.target.id === 'renewRouteModal') closeRenewRouteModal();
+    });
+    document.getElementById('favoritesPage').addEventListener('click', (event) => {
+      if (event.target.id === 'favoritesPage') closeFavoritesPage();
+    });
+    document.getElementById('profileEditModal').addEventListener('click', (event) => {
+      if (event.target.id === 'profileEditModal') closeProfileEditModal();
+    });
+    document.getElementById('changePasswordModal').addEventListener('click', (event) => {
+      if (event.target.id === 'changePasswordModal') closeChangePasswordModal();
+    });
+    document.getElementById('pastRoutesPage').addEventListener('click', (event) => {
+      if (event.target.id === 'pastRoutesPage') closePastRoutesPage();
+    });
+
+    document.getElementById("suggestedPublicRoutesList")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".suggested-route-use-btn");
+      if (!btn) return;
+      const card = e.target.closest("[data-suggested-place-ids]");
+      const raw = card && card.getAttribute("data-suggested-place-ids");
+      if (!raw || !String(raw).trim()) return;
+      const placeIds = String(raw)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!placeIds.length) return;
+
+      /* Aktif rota varsa uyarı modalı göster */
+      if (activeRoute.length > 0) {
+        pendingSuggestedRoutePlaceIds = placeIds;
+        document.getElementById("suggestedRouteWarnModal").classList.add("open");
+        return;
+      }
+      void createRouteFromPlaceIdList(placeIds);
+    });
+
+    document.getElementById("pastRoutesPageList")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".suggested-route-use-btn");
+      if (!btn) return;
+      const card = e.target.closest("[data-suggested-place-ids]");
+      const raw = card && card.getAttribute("data-suggested-place-ids");
+      if (!raw || !String(raw).trim()) return;
+      const placeIds = String(raw)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!placeIds.length) return;
+
+      if (activeRoute.length > 0) {
+        pendingSuggestedRoutePlaceIds = placeIds;
+        document.getElementById("suggestedRouteWarnModal").classList.add("open");
+        return;
+      }
+      closePastRoutesPage();
+      void createRouteFromPlaceIdList(placeIds);
+    });
+
+    /* Önerilen rota uyarı modalı butonları */
+    document.getElementById("suggestedWarnCompletedBtn").addEventListener("click", async () => {
+      document.getElementById("suggestedRouteWarnModal").classList.remove("open");
+      closePastRoutesPage();
+      resetPlannerState();
+      renderActiveRoute();
+      if (pendingSuggestedRoutePlaceIds) {
+        void createRouteFromPlaceIdList(pendingSuggestedRoutePlaceIds);
+        pendingSuggestedRoutePlaceIds = null;
+      }
+    });
+
+    document.getElementById("suggestedWarnNotCompletedBtn").addEventListener("click", async () => {
+      document.getElementById("suggestedRouteWarnModal").classList.remove("open");
+      closePastRoutesPage();
+      await patchActiveRouteStatus("Cancelled");
+      activeRoute = [];
+      activeRouteId = null;
+      activeRouteCompleted = false;
+      lastRouteExpired = true;
+      clearRouteStopsOnMap();
+      renderActiveRoute();
+      updateCreateRouteVisibility();
+      if (pendingSuggestedRoutePlaceIds) {
+        void createRouteFromPlaceIdList(pendingSuggestedRoutePlaceIds);
+        pendingSuggestedRoutePlaceIds = null;
+      }
+    });
+
+    document.getElementById("suggestedWarnCancelBtn").addEventListener("click", () => {
+      document.getElementById("suggestedRouteWarnModal").classList.remove("open");
+      pendingSuggestedRoutePlaceIds = null;
+    });
+
+    document.getElementById("suggestedRouteWarnModal").addEventListener("click", (event) => {
+      if (event.target.id === "suggestedRouteWarnModal") {
+        document.getElementById("suggestedRouteWarnModal").classList.remove("open");
+        pendingSuggestedRoutePlaceIds = null;
+      }
+    });
+
+    setupRecoFilters();
+    setupModalFilters();
+    renderSteps();
+    initHomeMap();
+    void (async () => {
+      await hydrateActiveRouteFromServer();
+      updateCreateRouteVisibility();
+      renderActiveRoute();
+      if (activeRoute.length) await displayRouteStopsOnMap(activeRoute);
+    })();
+    void loadFavorites();
+    setProfileDisplay(getTokenPayloadEmail());
+    void fetchCurrentUserProfile();
+    // --- İletişim Modal ---
+    const contactModal = document.getElementById("contactModal");
+    const openContactBtn = document.getElementById("openContactBtn");
+    const closeContactModalBtn = document.getElementById("closeContactModalBtn");
+    const cancelContactBtn = document.getElementById("cancelContactBtn");
+    const contactForm = document.getElementById("contactForm");
+    const contactMessage = document.getElementById("contactMessage");
+
+    openContactBtn?.addEventListener("click", () => {
+      contactModal.classList.add("open");
+      profileMenu.classList.remove("open");
+      contactForm.reset();
+      contactMessage.textContent = "";
+      contactMessage.className = "profile-form-message";
+      
+      if (currentUserProfile) {
+        document.getElementById("contactEmailInput").value = currentUserProfile.email || "";
+      }
+    });
+
+    const closeContact = () => contactModal.classList.remove("open");
+    closeContactModalBtn?.addEventListener("click", closeContact);
+    cancelContactBtn?.addEventListener("click", closeContact);
+
+    contactForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById("contactNameInput").value.trim();
+      const email = document.getElementById("contactEmailInput").value.trim();
+      const subject = document.getElementById("contactSubjectInput").value.trim();
+      const message = document.getElementById("contactMessageInput").value.trim();
+
+      if (!name || !email || !subject || !message) {
+        contactMessage.textContent = "Lütfen tüm alanları doldurunuz.";
+        contactMessage.className = "profile-form-message error";
+        return;
+      }
+
+      const sendBtn = document.getElementById("sendContactBtn");
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Gönderiliyor...";
+      contactMessage.textContent = "";
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 saniye timeout
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/contact`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${localStorage.getItem("routa_token")}`
+          },
+          body: JSON.stringify({ name, email, subject, message }),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        const data = await res.json();
+        if (res.ok) {
+          contactMessage.textContent = data.message || "Mesajınız iletildi.";
+          contactMessage.className = "profile-form-message success";
+          setTimeout(() => {
+            closeContact();
+          }, 2000);
+        } else {
+          contactMessage.textContent = data.message || "Bir hata oluştu.";
+          contactMessage.className = "profile-form-message error";
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          contactMessage.textContent = "İstek zaman aşımına uğradı. Lütfen tekrar deneyin.";
+        } else {
+          contactMessage.textContent = "Sunucuya ulaşılamadı.";
+        }
+        contactMessage.className = "profile-form-message error";
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Gönder";
+      }
+    });
+
+    document.getElementById('contactModal').addEventListener('click', (event) => {
+      if (event.target.id === 'contactModal') closeContact();
+    });
+
+    bootstrapLocationAndRecommendations();
+  </script>
+</body>
+
+</html>

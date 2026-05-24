@@ -1,0 +1,6 @@
+@Routa_HostAddress = http://localhost:5216
+
+GET {{Routa_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

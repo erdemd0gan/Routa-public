@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Routa - İstanbul Giriş</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/login.css">
+</head>
+
+<body>
+  <div class="bg-container">
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+  </div>
+
+  <div class="main-card">
+    <div class="card-left">
+      <div class="card-left-content">
+        <h1>Hoşgeldiniz !</h1>
+        <div class="underline"></div>
+        <p id="motto-text">Routa ile İstanbul'u keşfetmeye hazır mısınız? Şehrin en özel noktaları, gizli hazineleri ve unutulmaz anılar sizi bekliyor. Bugün rotanı değiştir, yeni maceralara yelken aç.</p>
+      </div>
+      <div class="copyright">© 2025 Routa</div>
+    </div>
+
+    <div class="card-right">
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="input-group">
+          <i class="fas fa-user"></i>
+          <input type="email" id="e-posta" placeholder="E-posta" required>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="password" placeholder="Şifre" required>
+        </div>
+
+        <div class="form-options">
+          <a href="#" onclick="openResetFlow(event)">Şifremi Unuttum?</a>
+        </div>
+
+        <button type="submit" class="btn-login" id="btnLogin">GİRİŞ YAP</button>
+      </form>
+
+      <div class="create-acc">
+        Hesabın yok mu ? <a href="#" onclick="handleRegister(event)">Hesap Oluştur</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 ADIMLI ŞİFRE SIFIRLAMA MODAL -->
+  <div id="resetModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="stepper" aria-hidden="true">
+        <div class="step-dot" id="dot1"></div>
+        <div class="step-dot" id="dot2"></div>
+        <div class="step-dot" id="dot3"></div>
+      </div>
+
+      <!-- STEP 1: EMAIL -->
+      <div class="step" id="step1">
+        <h2>E-posta Doğrulama</h2>
+        <p>E-posta adresini gir. Sana 6 haneli bir doğrulama kodu göndereceğiz.</p>
+
+        <div class="input-group">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="resetEmail" placeholder="E-posta adresin" required>
+        </div>
+
+        <button class="btn-login" id="btnSendCode" onclick="sendCode()">Kodu Gönder</button>
+
+        <div class="helper-row">
+          <button class="btn-cancel" onclick="closeResetFlow()">Vazgeç</button>
+        </div>
+
+        <div class="msg" id="msg1"></div>
+      </div>
+
+      <!-- STEP 2: CODE -->
+      <div class="step" id="step2">
+        <h2>Kodu Gir</h2>
+        <p>E-posta adresine gönderilen 6 haneli kodu gir.</p>
+
+        <div class="input-group">
+          <i class="fas fa-key"></i>
+          <input type="text" id="resetCode" placeholder="Örn: 123456" inputmode="numeric" maxlength="6" required>
+        </div>
+
+        <button class="btn-login" id="btnVerifyCode" onclick="verifyCode()">Kodu Doğrula</button>
+
+        <div class="helper-row">
+          <button class="btn-cancel" onclick="goToStep(1)">Geri</button>
+          <button class="tiny-link" onclick="resendCode()">Kodu tekrar gönder</button>
+        </div>
+
+        <div class="msg" id="msg2"></div>
+      </div>
+
+      <!-- STEP 3: NEW PASSWORD -->
+      <div class="step" id="step3">
+        <h2>Yeni Şifre</h2>
+        <p>Yeni şifreni belirle ve kaydet.</p>
+
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="newPassword" placeholder="Yeni şifre" minlength="6" required>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="newPassword2" placeholder="Yeni şifre (tekrar)" minlength="6" required>
+        </div>
+
+        <button class="btn-login" id="btnSavePassword" onclick="saveNewPassword()">Şifreyi Güncelle</button>
+
+        <div class="helper-row">
+          <button class="btn-cancel" onclick="goToStep(2)">Geri</button>
+          <button class="btn-cancel" onclick="closeResetFlow()">Kapat</button>
+        </div>
+
+        <div class="msg" id="msg3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================
+    // CONFIG (BACKEND)
+    // =========================
+    // Backend base URL - burada AuthController'ın tam yolu kullanılıyor.
+    const API_BASE = "http://localhost:5216/api/auth";
+
+    // AuthController endpoint'lerine göre ayarlanmıştır.
+    const ENDPOINTS = {
+      forgot: "/forgot-password",           // POST { email }
+      verify: "/forgot-password/verify",    // POST { email, code }
+      reset:  "/forgot-password/reset"      // POST { email, code, newPassword }
+    };
+
+    // Günün mottoları
+    const mottos = [
+      "Routa ile dünyayı keşfetmeye hazır mısınız? Şehrin en özel noktaları, gizli hazineleri ve unutulmaz anılar sizi bekliyor. Bugün rotanı değiştir, yeni maceralara yelken aç.",
+      "Bugün rotanı hiç bilmediğin bir sokağa çevir. Dünyanın her köşesi yeni bir hikaye, her anı yeni bir keşif sunuyor. Routa ile şehri adımla, özgürce yaşa.",
+      "Şehrin gürültüsünden kaç, saklı hazineleri bul. Her köşe başında yeni bir macera, her sokakta yeni bir öykü var. Dünya seni bekliyor, keşfetmeye hazır mısın?",
+      "Dünyanın ritmini hisset, her sokakta yeni bir hikâye keşfet. Tarihi simgelerden saklı kalmış köşelere, her adımda bambaşka bir deneyim seni bekliyor. Routa ile dünyayı keşfet.",
+      "Sadece gitmen gereken yere değil, görmen gereken yere odaklan. Londra'dan Dubai'ye biz her yerde hizmete hazırız sen yeter ki gezmek iste!"
+    ];
+
+    function getDailyMotto() {
+      const today = new Date();
+      const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+      return mottos[dayOfYear % mottos.length];
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+      document.getElementById('motto-text').textContent = getDailyMotto();
+    });
+
+    // Login -> gerçek backend çağrısı
+    async function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('e-posta').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('btnLogin');
+
+      if (!email || !password) {
+        alert("Lütfen e-posta ve şifre girin.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Giriş yapılıyor...";
+
+      try {
+        const res = await fetch(API_BASE + "/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+
+        if (!res.ok) {
+          const msg = data && data.message ? data.message : "Giriş başarısız. Lütfen bilgilerinizi kontrol edin.";
+          throw new Error(msg);
+        }
+
+        const token = data && data.token;
+        if (!token) {
+          throw new Error("Sunucudan oturum bilgisi alınamadı.");
+        }
+        localStorage.setItem("routa_token", token);
+        window.location.href = "/index2.html";
+      } catch (err) {
+        alert(err.message || "Giriş yapılamadı.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "GİRİŞ YAP";
+      }
+    }
+
+    // Register için kayit.html sayfasına yönlendir
+    function handleRegister(event) {
+      event.preventDefault();
+      window.location.href = "kayit.html";
+    }
+
+    // =========================
+    // Reset Flow (BACKEND-READY)
+    // =========================
+    let resetFlow = {
+      email: "",
+    };
+
+    function openResetFlow(event) {
+      event.preventDefault();
+      document.getElementById('resetModal').style.display = 'flex';
+      resetFlow = { email: "" };
+
+      document.getElementById('resetEmail').value = "";
+      document.getElementById('resetCode').value = "";
+      document.getElementById('newPassword').value = "";
+      document.getElementById('newPassword2').value = "";
+      setMsg(1, "");
+      setMsg(2, "");
+      setMsg(3, "");
+
+      goToStep(1);
+      setTimeout(() => document.getElementById('resetEmail').focus(), 50);
+    }
+
+    function closeResetFlow() {
+      document.getElementById('resetModal').style.display = 'none';
+    }
+
+    function goToStep(n) {
+      ["step1","step2","step3"].forEach(id => document.getElementById(id).classList.remove('active'));
+      ["dot1","dot2","dot3"].forEach(id => document.getElementById(id).classList.remove('active'));
+
+      document.getElementById('step' + n).classList.add('active');
+      for (let i = 1; i <= n; i++) document.getElementById('dot' + i).classList.add('active');
+    }
+
+    function setMsg(stepNo, text) {
+      document.getElementById('msg' + stepNo).textContent = text || "";
+    }
+
+    function setLoading(btnId, isLoading, textLoading, textDefault) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = isLoading;
+      btn.textContent = isLoading ? textLoading : textDefault;
+    }
+
+    async function postJson(path, bodyObj) {
+      const res = await fetch(API_BASE + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyObj)
+      });
+
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+
+      if (!res.ok) {
+        const msg = (data && (data.message || data.error)) ? (data.message || data.error) : "İşlem başarısız.";
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    // STEP 1: email -> backend'e kod gönder (POST /forgot-password)
+    async function sendCode() {
+      const email = document.getElementById('resetEmail').value.trim();
+      if (!email) { setMsg(1, "Lütfen e-posta gir."); return; }
+
+      resetFlow.email = email;
+      setMsg(1, "");
+      setLoading("btnSendCode", true, "Gönderiliyor...", "Kodu Gönder");
+
+      try {
+        await postJson(ENDPOINTS.forgot, { email });
+
+        setMsg(1, "Eğer bu e-posta sistemde kayıtlıysa doğrulama kodu gönderildi.");
+        goToStep(2);
+        setTimeout(() => document.getElementById('resetCode').focus(), 50);
+      } catch (err) {
+        setMsg(1, err.message || "Kod gönderilemedi.");
+      } finally {
+        setLoading("btnSendCode", false, "Gönderiliyor...", "Kodu Gönder");
+      }
+    }
+
+    // STEP 2: kod doğrula (POST /forgot-password/verify)
+    async function verifyCode() {
+      const code = document.getElementById('resetCode').value.trim();
+      if (!resetFlow.email) { goToStep(1); setMsg(1, "Önce e-posta girmen gerekiyor."); return; }
+      if (code.length !== 6) { setMsg(2, "Kod 6 haneli olmalı."); return; }
+
+      setMsg(2, "");
+      setLoading("btnVerifyCode", true, "Doğrulanıyor...", "Kodu Doğrula");
+
+      try {
+        await postJson(ENDPOINTS.verify, { email: resetFlow.email, code });
+
+        setMsg(2, "Kod doğrulandı.");
+        goToStep(3);
+        setTimeout(() => document.getElementById('newPassword').focus(), 50);
+      } catch (err) {
+        setMsg(2, err.message || "Kod doğrulanamadı.");
+      } finally {
+        setLoading("btnVerifyCode", false, "Doğrulanıyor...", "Kodu Doğrula");
+      }
+    }
+
+    async function resendCode() {
+      if (!resetFlow.email) {
+        goToStep(1);
+        setMsg(1, "Önce e-posta girmen gerekiyor.");
+        return;
+      }
+      document.getElementById('resetEmail').value = resetFlow.email;
+      goToStep(1);
+      await sendCode();
+    }
+
+    // STEP 3: yeni şifre kaydet (POST /forgot-password/reset)
+    async function saveNewPassword() {
+      if (!resetFlow.email) {
+        setMsg(3, "Önce kod doğrulaması yapmalısın.");
+        goToStep(1);
+        return;
+      }
+
+      const p1 = document.getElementById('newPassword').value;
+      const p2 = document.getElementById('newPassword2').value;
+
+      if (!p1 || p1.length < 6) { setMsg(3, "Şifre en az 6 karakter olmalı."); return; }
+      if (p1 !== p2) { setMsg(3, "Şifreler eşleşmiyor."); return; }
+
+      setMsg(3, "");
+      setLoading("btnSavePassword", true, "Kaydediliyor...", "Şifreyi Güncelle");
+
+      try {
+        await postJson(ENDPOINTS.reset, { email: resetFlow.email, code: document.getElementById('resetCode').value.trim(), newPassword: p1 });
+
+        setMsg(3, "Şifren başarıyla güncellendi. Artık giriş yapabilirsin.");
+        setTimeout(() => closeResetFlow(), 900);
+      } catch (err) {
+        setMsg(3, err.message || "Şifre güncellenemedi.");
+      } finally {
+        setLoading("btnSavePassword", false, "Kaydediliyor...", "Şifreyi Güncelle");
+      }
+    }
+
+    // Modal dışına tıkla -> kapat
+    document.getElementById('resetModal').addEventListener('click', function (e) {
+      if (e.target === this) closeResetFlow();
+    });
+
+    // ESC -> kapat
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeResetFlow();
+    });
+  </script>
+</body>
+</html>
+

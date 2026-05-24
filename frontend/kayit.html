@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Routa - Hesap Oluştur</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/kayit.css">
+</head>
+
+<body>
+  <div class="bg-container">
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+    <div class="bg-strip"></div>
+  </div>
+
+  <div class="main-card">
+    <div class="card-left">
+      <div class="card-left-content">
+        <h1>Aramıza Katıl!</h1>
+        <div class="underline"></div>
+        <p>Routa ailesiyle Dünyanın keşfedilmemiş köşelerini keşfet. Her yeni üye, şehrin yeni bir hikayesidir. Sen de hikayeni yazmaya hazır mısın?</p>
+      </div>
+      <div class="copyright">© 2025 Routa</div>
+    </div>
+
+    <div class="card-right">
+      <h2 class="register-title">Hesap Oluştur</h2>
+      <p class="register-subtitle">Hadi başlayalım! Bilgilerini gir ve keşfetmeye başla.</p>
+
+      <form id="registerForm" onsubmit="handleRegister(event)">
+        <div class="input-group">
+          <i class="fas fa-user"></i>
+          <input type="text" id="fullName" placeholder="Ad Soyad" required>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="email" placeholder="E-posta" required>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-phone"></i>
+          <input type="tel" id="phone" placeholder="Telefon (05XX XXX XX XX)" oninput="this.value = this.value.replace(/[^0-9]/g, '')" minlength="11" maxlength="11" required>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-map-marker-alt"></i>
+          <input type="text" id="city" list="cityList" placeholder="Hangi şehirdesin?" required autocomplete="off">
+          <datalist id="cityList">
+            <option value="Adana">
+            <option value="Adıyaman">
+            <option value="Afyonkarahisar">
+            <option value="Ağrı">
+            <option value="Aksaray">
+            <option value="Amasya">
+            <option value="Ankara">
+            <option value="Antalya">
+            <option value="Ardahan">
+            <option value="Artvin">
+            <option value="Aydın">
+            <option value="Balıkesir">
+            <option value="Bartın">
+            <option value="Batman">
+            <option value="Bayburt">
+            <option value="Bilecik">
+            <option value="Bingöl">
+            <option value="Bitlis">
+            <option value="Bolu">
+            <option value="Burdur">
+            <option value="Bursa">
+            <option value="Çanakkale">
+            <option value="Çankırı">
+            <option value="Çorum">
+            <option value="Denizli">
+            <option value="Diyarbakır">
+            <option value="Düzce">
+            <option value="Edirne">
+            <option value="Elazığ">
+            <option value="Erzincan">
+            <option value="Erzurum">
+            <option value="Eskişehir">
+            <option value="Gaziantep">
+            <option value="Giresun">
+            <option value="Gümüşhane">
+            <option value="Hakkari">
+            <option value="Hatay">
+            <option value="Iğdır">
+            <option value="Isparta">
+            <option value="İstanbul">
+            <option value="İzmir">
+            <option value="Kahramanmaraş">
+            <option value="Karabük">
+            <option value="Karaman">
+            <option value="Kars">
+            <option value="Kastamonu">
+            <option value="Kayseri">
+            <option value="Kilis">
+            <option value="Kırıkkale">
+            <option value="Kırklareli">
+            <option value="Kırşehir">
+            <option value="Kocaeli">
+            <option value="Konya">
+            <option value="Kütahya">
+            <option value="Malatya">
+            <option value="Manisa">
+            <option value="Mardin">
+            <option value="Mersin">
+            <option value="Muğla">
+            <option value="Muş">
+            <option value="Nevşehir">
+            <option value="Niğde">
+            <option value="Ordu">
+            <option value="Osmaniye">
+            <option value="Rize">
+            <option value="Sakarya">
+            <option value="Samsun">
+            <option value="Şanlıurfa">
+            <option value="Siirt">
+            <option value="Sinop">
+            <option value="Şırnak">
+            <option value="Sivas">
+            <option value="Tekirdağ">
+            <option value="Tokat">
+            <option value="Trabzon">
+            <option value="Tunceli">
+            <option value="Uşak">
+            <option value="Van">
+            <option value="Yalova">
+            <option value="Yozgat">
+            <option value="Zonguldak">
+          </datalist>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="password" placeholder="Şifre (min 8 karakter, A-z, 0-9, özel karakter)" minlength="8" required>
+        </div>
+
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="passwordConfirm" placeholder="Şifre Tekrar" minlength="8" required>
+        </div>
+
+        <div class="checkbox-group">
+          <input type="checkbox" id="terms" required>
+          <label for="terms">
+            <a href="#" onclick="openTermsModal(event)">Kullanım Koşullarını</a> ve 
+            <a href="#" onclick="openPrivacyModal(event)">Gizlilik Politikasını</a> okudum ve kabul ediyorum.
+          </label>
+        </div>
+
+        <button type="submit" class="btn-register" id="btnRegister">HESAP OLUŞTUR</button>
+      </form>
+
+      <div class="login-link">
+        Zaten hesabın var mı? <a href="login.html">Giriş Yap</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kullanım Koşulları Modal -->
+  <div id="termsModal" class="terms-modal">
+    <div class="terms-content">
+      <button class="terms-close" onclick="closeTermsModal()">&times;</button>
+      <h2>KULLANIM KOŞULLARI</h2>
+      
+      <h3>1. Taraflar</h3>
+      <p>Bu Kullanım Koşulları, Routa web uygulamasını ("Platform") kullanan kullanıcı ("Kullanıcı") ile Platform'u işleten ekip arasında geçerlidir.</p>
+      
+      <h3>2. Hizmetin Kapsamı</h3>
+      <p>Routa, kullanıcıların konum bazlı olarak mekanları keşfetmesini, içerikleri görüntülemesini ve belirli özelliklerden faydalanmasını sağlayan bir web tabanlı platformdur.</p>
+      
+      <h3>3. Kullanım Şartları</h3>
+      <p>Kullanıcı, Platform'u yalnızca hukuka uygun amaçlarla kullanmayı kabul eder.</p>
+      <p>Platform'un işleyişini bozacak, güvenliğini tehdit edecek veya diğer kullanıcıların deneyimini olumsuz etkileyecek davranışlar yasaktır.</p>
+      <p>Sunulan içerikler bilgilendirme amaçlıdır; doğruluğu garanti edilmez.</p>
+      
+      <h3>4. Hesap Güvenliği</h3>
+      <p>Kullanıcı, hesap bilgilerinin gizliliğinden kendisi sorumludur. Hesap üzerinden yapılan tüm işlemler kullanıcının sorumluluğundadır.</p>
+      
+      <h3>5. Fikri Mülkiyet</h3>
+      <p>Platform'da yer alan tasarım, yazılım, logo ve içerikler Routa'ya aittir. İzinsiz kopyalanamaz, dağıtılamaz veya ticari amaçla kullanılamaz.</p>
+      
+      <h3>6. Sorumluluğun Sınırlandırılması</h3>
+      <p>Platform'un kesintisiz veya hatasız çalışacağı garanti edilmez. Kullanıcı, Platform'u "olduğu gibi" kabul eder.</p>
+      
+      <h3>7. Değişiklikler</h3>
+      <p>Bu koşullar, önceden bildirim yapılmaksızın güncellenebilir. Güncel metin Platform'da yayımlandığı anda geçerli olur.</p>
+    </div>
+  </div>
+
+  <!-- Gizlilik Politikası Modal -->
+  <div id="privacyModal" class="terms-modal">
+    <div class="terms-content">
+      <button class="terms-close" onclick="closePrivacyModal()">&times;</button>
+      <h2>GİZLİLİK POLİTİKASI</h2>
+      
+      <h3>1. Toplanan Veriler</h3>
+      <p>Platform üzerinden aşağıdaki veriler toplanabilir:</p>
+      <p>• Ad, e-posta adresi gibi kullanıcı tarafından sağlanan bilgiler</p>
+      <p>• Konum bilgisi (kullanıcı izniyle)</p>
+      <p>• Teknik veriler (IP adresi, tarayıcı bilgisi, çerezler)</p>
+      
+      <h3>2. Verilerin Kullanım Amacı</h3>
+      <p>Toplanan veriler;</p>
+      <p>• Hizmetlerin sunulması ve geliştirilmesi</p>
+      <p>• Kullanıcı deneyiminin iyileştirilmesi</p>
+      <p>• Sistem güvenliğinin sağlanması</p>
+      <p>amaçlarıyla kullanılır.</p>
+      
+      <h3>3. Verilerin Paylaşımı</h3>
+      <p>Kişisel veriler;</p>
+      <p>• Yasal yükümlülükler dışında</p>
+      <p>• Kullanıcının açık rızası olmadan</p>
+      <p>üçüncü kişilerle paylaşılmaz.</p>
+      
+      <h3>4. Veri Güvenliği</h3>
+      <p>Kullanıcı verileri, yetkisiz erişime karşı makul teknik ve idari önlemlerle korunur. Ancak internet üzerinden yapılan veri iletimlerinin tamamen güvenli olduğu garanti edilemez.</p>
+      
+      <h3>5. Çerezler</h3>
+      <p>Platform, kullanıcı deneyimini iyileştirmek için çerezler kullanabilir. Kullanıcı, tarayıcı ayarlarından çerezleri devre dışı bırakabilir.</p>
+      
+      <h3>6. Kullanıcı Hakları</h3>
+      <p>Kullanıcı;</p>
+      <p>• Kişisel verilerinin silinmesini</p>
+      <p>• Güncellenmesini</p>
+      <p>• İşlenme amaçları hakkında bilgi almayı</p>
+      <p>talep edebilir.</p>
+      
+      <h3>7. Politika Değişiklikleri</h3>
+      <p>Bu Gizlilik Politikası güncellenebilir. Güncel sürüm Platform'da yayımlandığı tarihten itibaren geçerlidir.</p>
+    </div>
+  </div>
+
+  <script>
+    // Backend register endpoint'i için temel URL
+    const REGISTER_API = "http://localhost:5216/api/auth/register";
+
+    function openTermsModal(event) {
+      event.preventDefault();
+      document.getElementById('termsModal').classList.add('show');
+    }
+
+    function closeTermsModal() {
+      document.getElementById('termsModal').classList.remove('show');
+    }
+
+    function openPrivacyModal(event) {
+      event.preventDefault();
+      document.getElementById('privacyModal').classList.add('show');
+    }
+
+    function closePrivacyModal() {
+      document.getElementById('privacyModal').classList.remove('show');
+    }
+
+    // Modal dışına tıklayınca kapat
+    document.getElementById('termsModal').addEventListener('click', function(e) {
+      if (e.target === this) closeTermsModal();
+    });
+    
+    document.getElementById('privacyModal').addEventListener('click', function(e) {
+      if (e.target === this) closePrivacyModal();
+    });
+
+    async function handleRegister(event) {
+      event.preventDefault();
+
+      const fullName = document.getElementById('fullName').value;
+      const email = document.getElementById('email').value;
+      const city = document.getElementById('city').value;
+      const password = document.getElementById('password').value;
+      const passwordConfirm = document.getElementById('passwordConfirm').value;
+      const terms = document.getElementById('terms').checked;
+      const phone = document.getElementById('phone').value;
+      const btn = document.getElementById('btnRegister');
+
+      // Kullanım koşulları kontrolü
+      if (!terms) {
+        alert('Devam etmek için Kullanım Koşullarını ve Gizlilik Politikasını kabul etmelisiniz!');
+        return;
+      }
+
+      // Şifre eşleşme kontrolü
+      if (password !== passwordConfirm) {
+        alert('Şifreler eşleşmiyor! Lütfen kontrol edin.');
+        return;
+      }
+
+      // Şifre kuralları kontrolü
+      if (password.length < 8) {
+        alert('Şifre en az 8 karakter olmalı!');
+        return;
+      }
+      if (!/[a-z]/.test(password)) {
+        alert('Şifre en az bir küçük harf içermelidir!');
+        return;
+      }
+      if (!/[A-Z]/.test(password)) {
+        alert('Şifre en az bir büyük harf içermelidir!');
+        return;
+      }
+      if (!/[0-9]/.test(password)) {
+        alert('Şifre en az bir rakam içermelidir!');
+        return;
+      }
+      if (!/[^a-zA-Z0-9]/.test(password)) {
+        alert('Şifre en az bir özel karakter içermelidir (!, ?, *, vs.)!');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Gönderiliyor...";
+
+      try {
+        const payload = {
+          email: email,
+          password: password,
+          phoneNumber: phone || null,
+          location: city || null
+        };
+
+        const res = await fetch(REGISTER_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          let msg = "Kayıt sırasında bir hata oluştu.";
+          try {
+            const data = text ? JSON.parse(text) : null;
+            if (data && data.message) msg = data.message;
+          } catch {}
+          throw new Error(msg);
+        }
+
+        alert(`Hoşgeldin ${fullName}!\n\nHesabın başarıyla oluşturuldu. Artık giriş yapabilirsin.`);
+        
+        // Giriş sayfasına yönlendir
+        setTimeout(() => {
+          window.location.href = 'login.html';
+        }, 800);
+      } catch (err) {
+        alert(err.message || "Kayıt işlemi tamamlanamadı.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "HESAP OLUŞTUR";
+      }
+    }
+  </script>
+</body>
+</html>
+

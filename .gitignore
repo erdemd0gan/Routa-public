@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+
+# Rider / VS
+.idea/
+.vs/
+.vscode/
+
+
+# Database
+*.db
+appsettings.Development.json
+# OS
+.DS_Store
+_build_out/
+.env
+.env.*

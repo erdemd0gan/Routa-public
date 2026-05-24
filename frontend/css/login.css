@@ -1,0 +1,109 @@
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+body { height: 100vh; width: 100%; overflow: auto; display: flex; justify-content: center; align-items: center; }
+
+.bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; z-index: -1; }
+.bg-strip { flex: 1; height: 100%; background-size: cover; background-position: center; position: relative; transition: all 0.5s ease; }
+.bg-strip::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.2); }
+/* Vite public klasöründen servis edilen arka plan görselleri */
+.bg-strip:nth-child(1) { background-image: url('/images/haliç.jpg'); }
+.bg-strip:nth-child(2) { background-image: url('/images/tramvay.jpg'); }
+.bg-strip:nth-child(3) { background-image: url('/images/ortaköy.jpg'); }
+.bg-strip:nth-child(4) { background-image: url('/images/kız kulesi.jpg'); }
+
+.main-card { width: 100%; height: 100vh; min-height: 550px; min-width: 400px; background: transparent; border: none; box-shadow: none; display: flex; overflow: auto; }
+
+.card-left {
+  flex: 1; padding: 80px 60px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; color: white; position: relative; background: rgba(0, 0, 0, 0.15);
+}
+.card-left-content { max-width: 500px; opacity: 1; }
+.card-left h1 { font-size: 3.5rem; font-weight: 700; line-height: 1.1; margin-bottom: 15px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+.card-left .underline { width: 80px; height: 4px; background: #fff; margin: 0 auto 25px auto; border-radius: 5px; }
+.card-left p { font-size: 1rem; margin-bottom: 35px; line-height: 1.8; opacity: 1; font-weight: 300; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+.copyright { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 0.75rem; color: rgba(255, 255, 255, 0.8); font-weight: 300; text-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+
+.card-right {
+  flex: 1; background: rgba(0, 0, 0, 0.2); padding: 60px 50px; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; border-left: 1px solid rgba(255,255,255,0.2);
+}
+
+.input-group { width: 100%; position: relative; margin-bottom: 20px; }
+.input-group input {
+  width: 100%; padding: 15px 18px 15px 50px; border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 30px; background: rgba(255, 255, 255, 0.25); font-size: 0.95rem;
+  outline: none; color: white; transition: 0.3s; font-weight: 400; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+.input-group input::placeholder { color: rgba(255,255,255,0.7); }
+.input-group input:focus { background: rgba(255, 255, 255, 0.35); border-color: rgba(255,255,255,0.5); }
+.input-group i { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.8); font-size: 1rem; }
+
+.form-options { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: white; margin-bottom: 28px; padding: 0 5px; }
+.form-options a { color: white; text-decoration: none; font-weight: 400; transition: opacity 0.3s; }
+.form-options a:hover { opacity: 0.8; }
+
+.btn-login {
+  width: 100%; padding: 14px; border: none; border-radius: 30px; background: #e8e8e8; color: #333;
+  font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15); letter-spacing: 0.5px;
+}
+.btn-login:hover { background: white; transform: scale(1.02); }
+.btn-login:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+.create-acc { margin-top: 25px; color: white; font-size: 0.85rem; text-align: center; font-weight: 300; }
+.create-acc a { color: white; font-weight: 600; text-decoration: none; margin-left: 5px; transition: opacity 0.3s; }
+.create-acc a:hover { opacity: 0.8; }
+
+@media (max-width: 900px) {
+  .bg-container { flex-direction: column; }
+  .main-card { width: 90%; height: auto; flex-direction: column; }
+  .card-left { padding: 30px; text-align: center; align-items: center; }
+  .card-left .underline { margin: 10px auto 20px auto; }
+  .card-right { padding: 30px; }
+}
+
+/* =========================
+   3 ADIMLI ŞİFRE SIFIRLAMA MODAL
+   ========================= */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: none; justify-content: center; align-items: center; z-index: 999;
+}
+.modal-box {
+  background: rgba(0,0,0,0.85);
+  padding: 40px 35px; border-radius: 20px;
+  width: 100%; max-width: 460px; text-align: center; color: white;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+}
+.modal-box h2 { margin-bottom: 10px; }
+.modal-box p { font-size: 0.9rem; margin-bottom: 22px; opacity: 0.85; line-height: 1.5; }
+
+.stepper { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+.step-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+.step-dot.active { background: rgba(255,255,255,0.9); }
+
+.step { display: none; }
+.step.active { display: block; }
+
+.helper-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; gap: 10px;
+}
+
+.btn-cancel {
+  background: transparent; border: none; color: rgba(255,255,255,0.7);
+  cursor: pointer; font-size: 0.85rem; padding: 8px 10px;
+}
+.btn-cancel:hover { color: white; }
+
+.tiny-link {
+  color: rgba(255,255,255,0.85);
+  text-decoration: none;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+}
+.tiny-link:hover { opacity: 0.85; }
+
+.msg { margin-top: 12px; font-size: 0.85rem; opacity: 0.9; min-height: 18px; }
